@@ -1,7 +1,7 @@
 import { RECIPES, seasonalRecommendations, STORAGE_PLACE, guessIngredient } from '@nengbu/core';
 import { useState } from 'react';
 import { ShareCart } from './ShareCart';
-import { Check, Ellipsis, Leaf, ListX, Share2, ShoppingCart, Trash2 } from 'lucide-react';
+import { Check, Ellipsis, Leaf, ListX, Refrigerator, Share2, ShoppingCart, Trash2 } from 'lucide-react';
 import { ActionSheet } from './ActionSheet';
 import { Ic, STORAGE_ICON } from './icons';
 import { eulReul, type ViewProps } from './types';
@@ -88,10 +88,24 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
           </ul>
         )}
         {!sharing && done.length > 0 && (
-          <button className="secondary" onClick={() => dispatch({ type: 'clearDoneShopping' })}>
-            <Ic as={ListX} />
-            체크한 항목 지우기
-          </button>
+          <div className="cart-actions">
+            <button
+              className="primary"
+              onClick={() => {
+                const names = done.map((s) => s.name);
+                dispatch({ type: 'doneShoppingToFridge' });
+                const what = names.length > 2 ? `${names.slice(0, 2).join(', ')} 외 ${names.length - 2}가지` : names.join(', ');
+                notify(`${eulReul(what)} 냉장고에 넣고 식단을 다시 짰어요.`);
+              }}
+            >
+              <Ic as={Refrigerator} />
+              체크한 {done.length}개 냉장고에 넣기
+            </button>
+            <button className="secondary" onClick={() => dispatch({ type: 'clearDoneShopping' })}>
+              <Ic as={ListX} />
+              체크한 항목 지우기
+            </button>
+          </div>
         )}
       </section>
 

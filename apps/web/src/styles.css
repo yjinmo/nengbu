@@ -947,3 +947,7 @@ button .ic, a .ic { margin-right: 4px; }
 .swipe-front .item.kit-item { background: #f8f3fc; }
 .swipe-front .item.kit-item .meta { color: #6b3fa0; }
 .swipe-front .item.kit-item strong { color: #4f2b7d; }
+
+/* 장바구니 체크 항목 한꺼번에 */
+.cart-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cart-actions .primary { flex: 1 1 auto; }

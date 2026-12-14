@@ -77,7 +77,9 @@ export type Action =
   /** 사야 함으로 나온 재료가 사실 집에 있을 때: 냉장고에 넣고 장보기 목록에서 뺀다 */
   | { type: 'haveIngredient'; name: string; storage?: StorageType }
   /** 장본 재료를 냉장고에 넣기 */
-  | { type: 'shoppingToFridge'; id: string; storage?: StorageType };
+  | { type: 'shoppingToFridge'; id: string; storage?: StorageType }
+  /** 체크한 장바구니 항목을 한꺼번에 냉장고로 */
+  | { type: 'doneShoppingToFridge' };
 
 export interface ReduceEnv {
   today: ISODate;
@@ -334,6 +336,11 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
       );
       return { ...next, shopping: next.shopping.filter((i) => i.id !== action.id) };
     }
+
+    case 'doneShoppingToFridge':
+      return state.shopping
+        .filter((i) => i.done)
+        .reduce((s, i) => reduce(s, { type: 'shoppingToFridge', id: i.id }, env), state);
   }
 }
 
