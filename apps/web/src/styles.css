@@ -711,3 +711,8 @@ button .ic, a .ic { margin-right: 4px; }
 .tabs button .tab-ic { width: 56px; border-radius: 999px; transition: background 0.15s; }
 .tabs button.on .tab-ic { background: var(--fridge-soft); }
 .tabs button.on .tab-label { font-weight: 700; }
+
+/* 같은 날 같은 재료 안내 */
+.field > .dup-warn, .dup-warn { display: flex; gap: 6px; align-items: flex-start; color: var(--soon); font-size: 13px; line-height: 1.5; }
+.dup-warn .ic { margin-top: 2px; }
+.dup-confirm { display: grid; gap: 6px; background: var(--soon-soft); border-radius: 12px; padding: 12px 14px; }

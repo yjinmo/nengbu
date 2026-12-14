@@ -21,3 +21,10 @@ export function eulReul(word: string): string {
   if (c < 0xac00 || c > 0xd7a3) return `${word}을(를)`;
   return (c - 0xac00) % 28 ? `${word}을` : `${word}를`;
 }
+
+/** 받침 유무에 따라 은/는 */
+export function eunNeun(word: string): string {
+  const c = word.charCodeAt(word.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return `${word}은(는)`;
+  return (c - 0xac00) % 28 ? `${word}은` : `${word}는`;
+}
