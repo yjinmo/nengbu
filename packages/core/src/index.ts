@@ -2,6 +2,7 @@ export * from './types';
 export * from './dates';
 export * from './catalog';
 export * from './recipes';
+export * from './recipeSteps';
 export * from './freshness';
 export * from './pantry';
 export * from './planner';

@@ -11,7 +11,7 @@ import {
 import { useMemo } from 'react';
 import { formatDate, type ViewProps } from './types';
 
-export function PlanView({ state, today, dispatch, notify, goTo }: ViewProps) {
+export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: ViewProps) {
   const plan = state.plan;
   const pantry = useMemo(() => buildPantry(state.inventory), [state.inventory]);
   const toBuy = shoppingFromPlan(plan, RECIPES, today);
@@ -92,6 +92,7 @@ export function PlanView({ state, today, dispatch, notify, goTo }: ViewProps) {
                         past={past}
                         have={(k) => pantry.has(k)}
                         onSwap={() => dispatch({ type: 'swapMeal', date: day.date, slot: m.slot })}
+                        onOpen={() => showRecipe(m.recipeId)}
                       />
                     ))}
                   </ul>
@@ -111,12 +112,14 @@ function Meal({
   past,
   have,
   onSwap,
+  onOpen,
 }: {
   meal: PlannedMeal;
   date: string;
   past: boolean;
   have: (key: string) => boolean;
   onSwap: () => void;
+  onOpen: () => void;
 }) {
   const recipe = recipeById(RECIPES, meal.recipeId);
   if (!recipe) return null;
@@ -129,7 +132,9 @@ function Meal({
       <span className="slot">{meal.slot}</span>
       <div className="meal-main">
         <div className="meal-name">
-          <strong>{recipe.name}</strong>
+          <button className="link" onClick={onOpen}>
+            {recipe.name}
+          </button>
           {isSeasonal(recipe, monthOf(date)) && <span className="tag season">제철</span>}
           {prev && <span className="tag changed">{prev.name} 대신</span>}
         </div>

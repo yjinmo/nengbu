@@ -8,6 +8,7 @@ export interface ViewProps {
   dispatch: Dispatch;
   notify: (msg: string) => void;
   goTo: (tab: 'fridge' | 'plan' | 'season' | 'settings') => void;
+  showRecipe: (recipeId: string) => void;
 }
 
 export function formatDate(iso: string): string {

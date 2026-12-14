@@ -5,6 +5,7 @@ import { FridgeView } from './components/FridgeView';
 import { PlanView } from './components/PlanView';
 import { SeasonView } from './components/SeasonView';
 import { SettingsView } from './components/SettingsView';
+import { RecipeSheet } from './components/RecipeSheet';
 import type { Dispatch } from './components/types';
 
 type Tab = 'fridge' | 'plan' | 'season' | 'settings';
@@ -21,6 +22,7 @@ export function App() {
   const { state, ready, dispatch } = useAppState(today);
   const [tab, setTab] = useState<Tab>(() => (localStorage.getItem('nengbu/tab') as Tab) || 'fridge');
   const [toast, setToast] = useState<string | null>(null);
+  const [recipeId, setRecipeId] = useState<string | null>(null);
 
   useEffect(() => localStorage.setItem('nengbu/tab', tab), [tab]);
   useEffect(() => {
@@ -33,7 +35,7 @@ export function App() {
   const oldCount = alerts.filter((a) => a.freshness.status === 'old').length;
   const shoppingCount = state.shopping.filter((s) => !s.done).length;
 
-  const props = { state, today, dispatch: dispatch as Dispatch, notify: setToast, goTo: setTab };
+  const props = { state, today, dispatch: dispatch as Dispatch, notify: setToast, goTo: setTab, showRecipe: setRecipeId };
 
   return (
     <div className="app">
@@ -62,6 +64,10 @@ export function App() {
           <SettingsView {...props} />
         )}
       </main>
+
+      {recipeId && (
+        <RecipeSheet recipeId={recipeId} inventory={state.inventory} onClose={() => setRecipeId(null)} />
+      )}
 
       {toast && (
         <div className="toast" role="status">

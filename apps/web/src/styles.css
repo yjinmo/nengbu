@@ -360,3 +360,51 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* 메뉴 이름 (누르면 레시피) */
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
+.link:hover { text-decoration-color: currentColor; }
+.meal.changed .link { color: var(--freezer); }
+.rec .link { font-size: 15px; }
+
+/* 레시피 시트 */
+.sheet {
+  border: 0;
+  padding: 0;
+  width: min(560px, 100%);
+  max-height: 88dvh;
+  margin: auto auto 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.sheet::backdrop { background: rgba(29, 43, 42, 0.45); }
+.sheet-body { padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+.sheet header { display: flex; justify-content: space-between; align-items: center; }
+.sheet header h2 { font-family: var(--display); font-weight: 400; font-size: 26px; color: var(--fridge); }
+.sheet h3 { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.ing { display: flex; flex-wrap: wrap; gap: 6px; }
+.ing li { display: flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 14px; }
+.ing li span { font-size: 11px; font-weight: 600; }
+.ing li.have { background: var(--fridge-soft); }
+.ing li.have span { color: #1f6b62; }
+.ing li.need { background: var(--old-soft); }
+.ing li.need span { color: var(--old); }
+.steps { list-style: decimal; padding-left: 22px; display: grid; gap: 6px; }
+.steps li::marker { color: var(--fridge); font-weight: 600; }
+.links { display: grid; gap: 8px; margin-top: 8px; }
+.links a { text-align: center; text-decoration: none; justify-self: stretch; }
+@media (min-width: 600px) {
+  .sheet { margin: auto; border-radius: 20px; }
+}

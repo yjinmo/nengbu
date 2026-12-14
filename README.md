@@ -30,6 +30,18 @@ apps/web        React + Vite 웹앱 (PWA, Capacitor 설정 포함)
 
 식단 규칙은 모두 `@nengbu/core`의 순수 함수에 있어서, 웹·안드로이드·iOS가 같은 로직을 씁니다. 플랫폼마다 다른 것은 화면과 `StorageAdapter`(저장소)뿐입니다.
 
+## 배포 (GitHub Pages)
+
+`main`에 머지되면 `.github/workflows/deploy.yml`이 테스트·빌드 후 GitHub Pages로 배포합니다.
+주소: https://yjinmo.github.io/nengbu/
+
+처음 한 번은 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정해야 할 수 있습니다.
+
+## 레시피 출처
+
+조리 순서는 만개의레시피, 농사로, 유튜브 요리 채널 등 인터넷에 공개된 레시피를 참고해 요약했습니다 (`packages/core/src/recipeSteps.ts`).
+앱에서 메뉴를 누르면 해당 메뉴의 유튜브 영상 검색과 만개의레시피 검색으로 바로 이동할 수 있어, 최신 영상·레시피를 볼 수 있습니다.
+
 ## 실행
 
 ```bash

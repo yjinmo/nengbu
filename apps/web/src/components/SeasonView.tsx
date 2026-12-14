@@ -1,7 +1,7 @@
 import { RECIPES, seasonalRecommendations, STORAGE_LABEL, guessIngredient } from '@nengbu/core';
 import { eulReul, type ViewProps } from './types';
 
-export function SeasonView({ state, dispatch, notify, month }: ViewProps & { month: number }) {
+export function SeasonView({ state, dispatch, notify, month, showRecipe }: ViewProps & { month: number }) {
   const recs = seasonalRecommendations(state.inventory, RECIPES, month);
   const pending = state.shopping.filter((s) => !s.done);
   const done = state.shopping.filter((s) => s.done);
@@ -15,12 +15,14 @@ export function SeasonView({ state, dispatch, notify, month }: ViewProps & { mon
     <div className="stack">
       <section>
         <h2>{month}월 제철 메뉴</h2>
-        <p className="hint">지금 맛있는 메뉴예요. 없는 재료는 장보기에 담을 수 있어요.</p>
+        <p className="hint">지금 맛있는 메뉴예요. 메뉴를 누르면 만드는 법과 유튜브 영상을 볼 수 있어요.</p>
         <ul className="recs">
           {recs.map(({ recipe, have, missing }) => (
             <li key={recipe.id} className="rec">
               <div>
-                <strong>{recipe.name}</strong>
+                <button className="link" onClick={() => showRecipe(recipe.id)}>
+                  {recipe.name}
+                </button>
                 <p className="meta">
                   {have.length > 0 && <>있음: {have.join(', ')}</>}
                   {have.length > 0 && missing.length > 0 && ' · '}

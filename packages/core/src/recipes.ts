@@ -1,3 +1,4 @@
+import { RECIPE_SOURCES, RECIPE_STEPS } from './recipeSteps';
 import type { Recipe } from './types';
 
 const 겨울 = [12, 1, 2];
@@ -44,7 +45,7 @@ export const RECIPES: Recipe[] = [
   { id: 'myeolchi-bokkeum', name: '멸치볶음', kind: '반찬', ingredients: ['멸치'], optional: ['청양고추'], seasonings: ['간장', '물엿'] },
 
   // ── 겨울 ─────────────────────────────────
-  { id: 'gulgukbap', name: '굴국밥', kind: '국·찌개', ingredients: ['굴', '무'], optional: ['부추', '달걀'], seasonings: ['국간장', '마늘'], months: [11, ...겨울], slots: ['아침', '점심', '저녁'] },
+  { id: 'gulgukbap', name: '굴국밥', kind: '국·찌개', ingredients: ['굴', '무'], optional: ['부추', '대파', '배추', '콩나물', '달걀'], seasonings: ['국간장', '마늘'], months: [11, ...겨울], slots: ['아침', '점심', '저녁'] },
   { id: 'gul-jeon', name: '굴전', kind: '반찬', ingredients: ['굴', '달걀'], seasonings: ['부침가루'], months: [11, ...겨울], slots: ['저녁'] },
   { id: 'dongtae-jjigae', name: '동태찌개', kind: '국·찌개', ingredients: ['동태', '무'], optional: ['두부', '대파', '청양고추'], seasonings: ['고춧가루', '마늘'], months: 겨울, slots: ['저녁'] },
   { id: 'daegu-tang', name: '대구맑은탕', kind: '국·찌개', ingredients: ['대구', '무'], optional: ['미나리', '두부'], seasonings: ['국간장', '마늘'], months: 겨울, slots: ['저녁'] },
@@ -54,6 +55,8 @@ export const RECIPES: Recipe[] = [
   { id: 'godeungeo-mu-jorim', name: '고등어무조림', kind: '일품', ingredients: ['고등어', '무'], optional: ['대파', '청양고추'], seasonings: ['간장', '고춧가루'], months: [10, 11, 12, 1], slots: ['저녁'] },
   { id: 'baechu-doenjangguk', name: '배추된장국', kind: '국·찌개', ingredients: ['배추'], optional: ['대파', '멸치'], seasonings: ['된장'], months: [11, ...겨울], slots: ['아침', '저녁'] },
   { id: 'siraegi-doenjangguk', name: '시래기된장국', kind: '국·찌개', ingredients: ['시래기'], optional: ['멸치', '대파'], seasonings: ['된장'], months: [11, ...겨울], slots: ['아침', '저녁'] },
+  { id: 'patjuk', name: '팥죽', kind: '일품', ingredients: ['팥'], seasonings: ['찹쌀가루', '소금', '설탕'], months: [12], slots: ['아침', '점심'] },
+  { id: 'broccoli-tofu', name: '브로콜리두부무침', kind: '반찬', ingredients: ['브로콜리', '두부'], seasonings: ['소금', '참기름', '깨'], months: [11, ...겨울] },
   { id: 'tteokguk', name: '떡국', kind: '국·찌개', ingredients: ['떡', '소고기', '달걀'], optional: ['대파'], seasonings: ['국간장'], months: [12, 1], slots: ['아침', '점심'] },
 
   // ── 봄 ───────────────────────────────────
@@ -87,4 +90,24 @@ export function recipeById(recipes: Recipe[], id: string): Recipe | undefined {
 
 export function isSeasonal(recipe: Recipe, month: number): boolean {
   return !!recipe.months?.includes(month);
+}
+
+export interface RecipeDetail {
+  steps: string[];
+  /** 직접 참고한 레시피 페이지 */
+  source?: string;
+  /** 유튜브 레시피 영상 검색 */
+  youtubeUrl: string;
+  /** 만개의레시피 검색 */
+  webUrl: string;
+}
+
+export function recipeDetail(recipe: Recipe): RecipeDetail {
+  const q = encodeURIComponent(`${recipe.name} 레시피`);
+  return {
+    steps: RECIPE_STEPS[recipe.id] ?? [],
+    source: RECIPE_SOURCES[recipe.id],
+    youtubeUrl: `https://www.youtube.com/results?search_query=${q}`,
+    webUrl: `https://www.10000recipe.com/recipe/list.html?q=${encodeURIComponent(recipe.name)}`,
+  };
 }

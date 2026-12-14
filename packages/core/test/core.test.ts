@@ -194,3 +194,16 @@ describe('제철 추천과 장보기', () => {
     expect(s.inventory[0]).toMatchObject({ name: '동태', category: '해산물', storage: 'freezer', addedAt: TODAY });
   });
 });
+
+describe('레시피 데이터', () => {
+  it('모든 레시피에 조리 순서와 검색 링크가 있다', async () => {
+    const { recipeDetail, CATALOG } = await import('../src');
+    const keys = new Set(CATALOG.map((c) => c.key));
+    for (const r of RECIPES) {
+      const d = recipeDetail(r);
+      expect(d.steps.length, r.id).toBeGreaterThanOrEqual(2);
+      expect(d.youtubeUrl).toContain('youtube.com/results');
+      for (const k of [...r.ingredients, ...(r.optional ?? [])]) expect(keys.has(k), `${r.id}:${k}`).toBe(true);
+    }
+  });
+});
