@@ -187,6 +187,18 @@ describe('제철 추천과 장보기', () => {
     expect(s.shopping).toHaveLength(0);
     expect(s.inventory[0]).toMatchObject({ name: '동태', category: '해산물', storage: 'freezer', addedAt: TODAY });
   });
+
+  it('체크한 장바구니 항목만 한꺼번에 냉장고로 옮긴다', () => {
+    let s = initialState();
+    for (const name of ['동태', '대파', '두부']) s = reduce(s, { type: 'addShopping', name, forRecipes: [] }, env(TODAY));
+    const byName = (n: string) => s.shopping.find((i) => i.name === n)!.id;
+    s = reduce(s, { type: 'toggleShopping', id: byName('동태') }, env(TODAY));
+    s = reduce(s, { type: 'toggleShopping', id: byName('두부') }, env(TODAY));
+    s = reduce(s, { type: 'doneShoppingToFridge' }, env(TODAY));
+    expect(s.shopping.map((i) => i.name)).toEqual(['대파']);
+    expect(s.inventory.map((i) => i.name).sort()).toEqual(['동태', '두부']);
+    expect(s.inventory.find((i) => i.name === '동태')).toMatchObject({ storage: 'freezer' });
+  });
 });
 
 describe('레시피 데이터', () => {
