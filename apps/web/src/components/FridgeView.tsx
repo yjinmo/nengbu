@@ -9,6 +9,7 @@ import {
   isKitItem,
   kitLabel,
   guessIngredient,
+  sameDayDuplicates,
   STORAGE_LABEL,
   STORAGE_PLACE,
   STORAGE_TYPES,
@@ -16,8 +17,8 @@ import {
   type Ingredient,
   type StorageType,
 } from '@nengbu/core';
-import { eulReul, formatDate, type ViewProps } from './types';
-import { CalendarPlus, Camera, Flame, ScanText, Heart, Plus, Trash2, X } from 'lucide-react';
+import { eulReul, eunNeun, formatDate, type ViewProps } from './types';
+import { CalendarPlus, Camera, CircleAlert, Flame, ScanText, Heart, Plus, Trash2, X } from 'lucide-react';
 import { addKitPhotos, readKitText } from '../kitPhotos';
 import { CATEGORY_ICON, Ic, STORAGE_ICON } from './icons';
 
@@ -47,8 +48,13 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
     return [...new Set([...mine, ...base])];
   }, [category, state.customNames]);
 
+  const dups = sameDayDuplicates(state.inventory, name, today);
+  /** 오늘 이미 넣은 재료를 또 넣으려 할 때 한 번 더 묻는다 */
+  const [confirmDup, setConfirmDup] = useState(false);
+
   const onName = (v: string) => {
     setName(v);
+    setConfirmDup(false);
     const g = guessIngredient(v, state.customNames);
     if (g && !storageTouched) setStorage(g.storage);
   };
@@ -56,6 +62,11 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (dups.length > 0 && !confirmDup) {
+      setConfirmDup(true);
+      return;
+    }
+    setConfirmDup(false);
     dispatch({ type: 'addIngredient', name, category: finalCategory, storage });
     const kitPhotos = finalCategory === '밀키트' ? photos : [];
     if (kitPhotos.length > 0) {
@@ -128,6 +139,13 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
               <option key={n} value={n} />
             ))}
           </datalist>
+          {dups.length > 0 && (
+            <span className="dup-warn" role="status">
+              <Ic as={CircleAlert} size={15} />
+              오늘 {dups.map((d) => STORAGE_PLACE[d.storage]).filter((v, i, a) => a.indexOf(v) === i).join('·')}에 이미
+              넣은 재료예요{dups.length > 1 ? ` (${dups.length}개)` : ''}. 또 넣으면 같은 재료가 하나 더 생겨요.
+            </span>
+          )}
           {category === '전체' && name.trim() && (
             <span className="hint">종류: {finalCategory}{guess ? '' : ' (자동으로 못 찾아서 기타로 넣어요)'}</span>
           )}
@@ -185,10 +203,36 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
             <span className="hint kit-hint">밀키트 하나가 식단의 한 끼로 들어가요. 사진은 상세 창에서 조리법으로 보여요.</span>
           </div>
         )}
-        <button className="primary" disabled={!name.trim()}>
-          <Ic as={Plus} size={18} />
-          넣기
-        </button>
+        {confirmDup ? (
+          <div className="dup-confirm" role="alertdialog" aria-label="같은 재료 확인">
+            <p>
+              {eunNeun(name.trim())} 오늘 이미 넣었어요. 하나 더 넣을까요?
+            </p>
+            <p className="hint">밀키트처럼 여러 개를 샀다면 더 넣고, 실수로 다시 넣은 거라면 취소하세요.</p>
+            <div className="row-end">
+              <button
+                type="button"
+                className="mini"
+                onClick={() => {
+                  setConfirmDup(false);
+                  setName('');
+                  notify('넣지 않았어요.');
+                }}
+              >
+                취소
+              </button>
+              <button className="mini have">
+                <Ic as={Plus} size={14} />
+                하나 더 넣기
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="primary" disabled={!name.trim()}>
+            <Ic as={Plus} size={18} />
+            넣기
+          </button>
+        )}
         <p className="hint">
           <Ic as={CalendarPlus} size={14} /> 넣은 날짜({formatDate(today)})가 자동으로 기록돼요.</p>
       </form>

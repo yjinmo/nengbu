@@ -137,6 +137,13 @@ export function isLiked(name: string, liked: string[]): boolean {
 }
 
 /** 이름만으로 재료 종류·보관 방식을 추측 (입력 폼 기본값) */
+/** 오늘 이미 같은 이름으로 넣은 재료 (띄어쓰기·대소문자는 무시) */
+export function sameDayDuplicates(inventory: Ingredient[], name: string, today: ISODate): Ingredient[] {
+  const n = normalizeName(name);
+  if (!n) return [];
+  return inventory.filter((i) => i.addedAt === today && normalizeName(i.name) === n);
+}
+
 export function guessIngredient(
   name: string,
   customNames: CustomName[] = [],

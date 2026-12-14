@@ -444,3 +444,14 @@ describe('레시피 데이터', () => {
     expect(findCatalogEntry('계란')?.key).toBe('달걀');
   });
 });
+
+describe('같은 날 같은 재료', () => {
+  it('오늘 같은 이름으로 넣은 재료를 찾는다 (띄어쓰기 무시, 다른 날은 제외)', async () => {
+    const { sameDayDuplicates } = await import('../src');
+    const s = withFridge([['돼지고기 목살', '육류'], ['대파', '채소']]);
+    expect(sameDayDuplicates(s.inventory, '돼지고기목살', TODAY)).toHaveLength(1);
+    expect(sameDayDuplicates(s.inventory, '돼지고기', TODAY)).toHaveLength(0);
+    expect(sameDayDuplicates(s.inventory, '대파', addDays(TODAY, 1))).toHaveLength(0);
+    expect(sameDayDuplicates(s.inventory, '  ', TODAY)).toHaveLength(0);
+  });
+});
