@@ -1,14 +1,15 @@
 import { RECIPES, seasonalRecommendations, STORAGE_PLACE, guessIngredient } from '@nengbu/core';
 import { useState } from 'react';
-import { NeedActions } from './NeedActions';
 import { ShareCart } from './ShareCart';
-import { Check, Leaf, ListX, Share2, ShoppingCart, X } from 'lucide-react';
+import { Check, Ellipsis, Leaf, ListX, Share2, ShoppingCart, Trash2 } from 'lucide-react';
+import { ActionSheet } from './ActionSheet';
 import { Ic, STORAGE_ICON } from './icons';
 import { eulReul, type ViewProps } from './types';
 
 export function SeasonView({ state, dispatch, notify, month, showRecipe, today }: ViewProps & { month: number }) {
   const recs = seasonalRecommendations(state.inventory, RECIPES, month);
   const [sharing, setSharing] = useState(false);
+  const [itemSheet, setItemSheet] = useState<string | null>(null);
   const pending = state.shopping.filter((s) => !s.done);
   const done = state.shopping.filter((s) => s.done);
 
@@ -53,23 +54,34 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
                       {s.forRecipes.length > 0 && <span className="meta"> {s.forRecipes.join(', ')}</span>}
                     </span>
                   </label>
-                  <button
-                    className="ghost"
-                    onClick={() => {
-                      dispatch({ type: 'shoppingToFridge', id: s.id });
-                      notify(`${eulReul(s.name)} ${STORAGE_PLACE[storage]}에 넣고 식단을 다시 짰어요.`);
-                    }}
-                  >
-                    <Ic as={STORAGE_ICON[storage]} size={15} />
-                    {STORAGE_PLACE[storage]}에 넣기
+                  <button className="ghost more-btn" aria-label={`${s.name} 더보기`} onClick={() => setItemSheet(s.id)}>
+                    <Ic as={Ellipsis} size={20} style={{ margin: 0 }} />
                   </button>
-                  <button
-                    className="ghost icon"
-                    aria-label={`${s.name} 지우기`}
-                    onClick={() => dispatch({ type: 'removeShopping', id: s.id })}
-                  >
-                    <Ic as={X} size={18} style={{ margin: 0 }} />
-                  </button>
+                  {itemSheet === s.id && (
+                    <ActionSheet
+                      title={s.name}
+                      subtitle={s.forRecipes.length ? `${s.forRecipes.join(', ')}에 필요해요` : undefined}
+                      onClose={() => setItemSheet(null)}
+                      actions={[
+                        {
+                          icon: STORAGE_ICON[storage],
+                          label: `샀어요, ${STORAGE_PLACE[storage]}에 넣기`,
+                          hint: '냉장고에 넣고 식단을 다시 짜요',
+                          tone: 'accent',
+                          onSelect: () => {
+                            dispatch({ type: 'shoppingToFridge', id: s.id });
+                            notify(`${eulReul(s.name)} ${STORAGE_PLACE[storage]}에 넣고 식단을 다시 짰어요.`);
+                          },
+                        },
+                        {
+                          icon: Trash2,
+                          label: '장바구니에서 지우기',
+                          tone: 'danger',
+                          onSelect: () => dispatch({ type: 'removeShopping', id: s.id }),
+                        },
+                      ]}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -84,7 +96,7 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
       </section>
 
       <section>
-        <h2 className="icon-head">
+        <h2 className="section-title">
           <Ic as={Leaf} size={20} />
           {month}월 제철 메뉴
         </h2>
@@ -98,7 +110,7 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
                 </button>
                 <p className="meta">
                   {have.length > 0 && <>있음: {have.join(', ')}</>}
-                  {have.length === 0 && missing.length > 0 && <span className="missing">재료가 없어요</span>}
+                  {missing.length > 0 && <span className="missing">{have.length > 0 ? ' · ' : ''}사야 함: {missing.join(', ')}</span>}
                 </p>
               </div>
               {missing.length === 0 ? (
@@ -107,14 +119,10 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
                   바로 만들 수 있어요
                 </span>
               ) : (
-                <ul className="need-list compact">
-                  {missing.map((name) => (
-                    <li key={name}>
-                      <strong>{name}</strong>
-                      <NeedActions name={name} forRecipes={[recipe.name]} {...{ state, dispatch, notify }} />
-                    </li>
-                  ))}
-                </ul>
+                <button className="mini" onClick={() => showRecipe(recipe.id)}>
+                  <Ic as={ShoppingCart} size={14} />
+                  {missing.length}가지 사기
+                </button>
               )}
             </li>
           ))}
