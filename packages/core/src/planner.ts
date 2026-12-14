@@ -209,6 +209,7 @@ export function replanFrom(
           // 이번 변경으로 바뀐 메뉴만 표시하도록 이전 교체 표시는 지운다
           const kept: PlannedMeal = { slot, recipeId: existing.recipeId, missing };
           if (existing.chosen) kept.chosen = true;
+          if (existing.again) kept.again = true;
           meals.push(kept);
           remember(history, day.date, kept.recipeId);
           continue;
@@ -342,4 +343,52 @@ export function recommendForWeek(
     out.set(d.date, recs);
   }
   return out;
+}
+
+/**
+ * 맛있었던 메뉴를 fromDate 이후(다음 날부터) 식단에 한 번 더 넣는다.
+ * 그 메뉴가 이미 있거나 전날·다음 날에 있는 날은 피하고, 어울리는 끼니 중
+ * 직접 고른 메뉴가 아닌 끼니를 바꾼다. 넣을 곳이 없으면 null.
+ */
+export function placeAgain(
+  plan: WeeklyPlan,
+  ctx: PlanContext,
+  recipeId: string,
+  fromDate: ISODate,
+): { plan: WeeklyPlan; date: ISODate; slot: MealSlot } | null {
+  const recipe = recipeById(ctx.recipes, recipeId);
+  if (!recipe) return null;
+  const slots = orderedSlots(ctx);
+  const preferred = recipe.slots ? slots.filter((s) => recipe.slots!.includes(s)) : [];
+  const slotOrder = [...preferred, ...slots.filter((s) => !preferred.includes(s))];
+  const has = (date: ISODate) =>
+    plan.days.find((d) => d.date === date)?.meals.some((m) => m.recipeId === recipeId) ?? false;
+  const missing = missingFor(recipe.ingredients, buildPantry(ctx.inventory));
+
+  for (const strict of [true, false]) {
+    for (const day of plan.days) {
+      if (day.date <= fromDate) continue;
+      if (has(day.date)) continue;
+      if (strict && (has(addDays(day.date, -1)) || has(addDays(day.date, 1)))) continue;
+      const slot = slotOrder.find((s) => !day.meals.find((m) => m.slot === s)?.chosen);
+      if (!slot) continue;
+      const meal: PlannedMeal = { slot, recipeId, missing, chosen: true, again: true };
+      const order: MealSlot[] = ['아침', '점심', '저녁'];
+      const next: WeeklyPlan = {
+        ...plan,
+        days: plan.days.map((d) =>
+          d.date !== day.date
+            ? d
+            : {
+                ...d,
+                meals: [...d.meals.filter((m) => m.slot !== slot), meal].sort(
+                  (a, b) => order.indexOf(a.slot) - order.indexOf(b.slot),
+                ),
+              },
+        ),
+      };
+      return { plan: next, date: day.date, slot };
+    }
+  }
+  return null;
 }

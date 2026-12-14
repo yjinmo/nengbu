@@ -78,8 +78,10 @@ export interface PlannedMeal {
   missing: string[];
   /** 재료 변경으로 자동 교체된 메뉴면 이전 메뉴 id */
   replacedFrom?: string;
-  /** 사용자가 추천 식단에서 고른 메뉴 */
+  /** 사용자가 직접 고른 메뉴 (추천 식단·또 먹기) */
   chosen?: boolean;
+  /** 맛있어서 또 먹기로 넣은 메뉴 */
+  again?: boolean;
 }
 
 export interface PlanDay {
@@ -118,4 +120,6 @@ export interface AppState {
   plan: WeeklyPlan | null;
   settings: Settings;
   shopping: ShoppingItem[];
+  /** 다음 주 식단에 넣을 메뉴 (새 주 식단을 짤 때 반영하고 비움) */
+  nextWeek: string[];
 }
