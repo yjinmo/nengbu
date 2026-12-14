@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   CATALOG,
   CATEGORIES,
+  findCatalogEntry,
   freshnessOf,
   guessIngredient,
   STORAGE_LABEL,
@@ -155,7 +156,10 @@ function Shelf({
           <li key={item.id} className={`item ${f.status}`}>
             <div className="item-main">
               <strong>{item.name}</strong>
-              <span className="meta">{item.category}</span>
+              <span className="meta">
+                {item.category}
+                {!findCatalogEntry(item.name) && ' · 식단에 아직 안 쓰는 재료'}
+              </span>
             </div>
             <div className="age" title={`${formatDate(item.addedAt)}에 넣음 · 기준 ${f.limit}일`}>
               <div className="bar">

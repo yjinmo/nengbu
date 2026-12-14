@@ -47,8 +47,8 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
             onChange={(e) => dispatch({ type: 'updateSettings', patch: { allowShopping: e.target.checked } })}
           />
           <span>
-            <strong>제철 메뉴는 재료를 사서라도 넣기</strong>
-            <span className="hint">끄면 냉장고에 있는 재료만으로 식단을 짜요. 부족한 재료는 2가지까지만 허용해요.</span>
+            <strong>재료가 모자라면 장볼 재료를 더해 식단 채우기</strong>
+            <span className="hint">냉장고 재료로만 만들 수 있는 메뉴를 먼저 넣고, 그래도 비는 끼니는 2가지까지 사면 되는 메뉴로 채워요. 끄면 냉장고 재료만으로 짜요.</span>
           </span>
         </label>
       </section>

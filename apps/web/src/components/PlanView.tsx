@@ -17,10 +17,15 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
   const toBuy = shoppingFromPlan(plan, RECIPES, today);
 
   if (!plan || plan.days.every((d) => d.meals.length === 0)) {
+    const names = state.inventory.map((i) => i.name);
     return (
       <div className="empty">
         <p>아직 짤 수 있는 식단이 없어요.</p>
-        <p className="hint">냉장고에 재료를 넣으면 일주일 식단이 바로 만들어져요.</p>
+        <p className="hint">
+          {names.length === 0
+            ? '냉장고에 재료를 넣으면 일주일 식단이 바로 만들어져요.'
+            : `넣은 재료(${names.join(', ')})로 만들 수 있는 메뉴를 찾지 못했어요. 양파, 달걀, 김치, 돼지고기처럼 요리에 쓰는 재료를 더 넣어 보세요.`}
+        </p>
         <button className="primary" onClick={() => goTo('fridge')}>
           재료 넣으러 가기
         </button>
@@ -59,7 +64,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
       {toBuy.length > 0 && (
         <div className="panel buy">
           <p>
-            이번 주 제철 메뉴를 만들려면 <strong>{toBuy.map((s) => s.name).join(', ')}</strong> 사야 해요.
+            이번 주 식단을 모두 만들려면 <strong>{toBuy.map((s) => s.name).join(', ')}</strong> 사야 해요.
           </p>
           <button className="secondary" onClick={addAll}>
             장보기에 담기

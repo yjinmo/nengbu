@@ -96,13 +96,19 @@ describe('주간 식단', () => {
     }
   });
 
-  it('제철이 아닌 메뉴는 냉장고 재료만으로 만든다', () => {
+  it('재료가 충분하면 냉장고 재료만으로 대부분 채운다', () => {
     const s = withFridge(fridge);
-    for (const d of s.plan!.days)
-      for (const m of d.meals) {
-        const r = RECIPES.find((x) => x.id === m.recipeId)!;
-        if (m.missing.length) expect(r.months).toContain(12);
-      }
+    const meals = s.plan!.days.flatMap((d) => d.meals);
+    const fromFridge = meals.filter((m) => m.missing.length === 0).length;
+    expect(fromFridge / meals.length).toBeGreaterThan(0.8);
+  });
+
+  it('재료가 한두 가지뿐이어도 식단이 비지 않고 살 재료를 알려 준다', () => {
+    for (const items of [[['양파', '채소']], [['김치', '김치·반찬']], [['돼지고기', '육류'], ['양파', '채소']]] as Array<Array<[string, Category]>>) {
+      const s = withFridge(items);
+      for (const d of s.plan!.days) expect(d.meals.length, `${items}:${d.date}`).toBe(3);
+      expect(shoppingFromPlan(s.plan, RECIPES, TODAY).length).toBeGreaterThan(0);
+    }
   });
 
   it('재료를 빼면 오늘 이후 그 재료가 필요한 메뉴가 자동으로 바뀐다', () => {
