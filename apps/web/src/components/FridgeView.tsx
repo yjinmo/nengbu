@@ -6,6 +6,7 @@ import {
   freshnessOf,
   isLiked,
   isPriority,
+  isKitItem,
   guessIngredient,
   STORAGE_LABEL,
   STORAGE_PLACE,
@@ -93,7 +94,9 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
             value={name}
             onChange={(e) => onName(e.target.value)}
             list="ingredient-names"
-            placeholder={category === '전체' ? '예: 돼지고기 목살, 대파' : `${category} 이름`}
+            placeholder={
+              category === '전체' ? '예: 돼지고기 목살, 대파' : category === '밀키트' ? '예: 부대찌개, 밀푀유나베' : `${category} 이름`
+            }
             autoComplete="off"
           />
           <datalist id="ingredient-names">
@@ -130,6 +133,9 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
           <Ic as={Plus} size={18} />
           넣기
         </button>
+        {finalCategory === '밀키트' && name.trim() && (
+          <p className="hint kit-hint">밀키트 하나가 식단의 한 끼로 들어가요.</p>
+        )}
         <p className="hint">
           <Ic as={CalendarPlus} size={14} /> 넣은 날짜({formatDate(today)})가 자동으로 기록돼요.</p>
       </form>
@@ -234,7 +240,9 @@ function Shelf({
               </span>
               <span className="meta">
                 <Ic as={CATEGORY_ICON[item.category]} size={14} className="ic cat-ic" /> {item.category}
-                {!findCatalogEntry(item.name) && ' · 식단에 아직 안 쓰는 재료'}
+                {isKitItem(item)
+                  ? ' · 한 끼 식단으로 넣어요'
+                  : !findCatalogEntry(item.name) && ' · 식단에 아직 안 쓰는 재료'}
               </span>
             </div>
             <div className="age" title={`${formatDate(item.addedAt)}에 넣음 · 기준 ${f.limit}일`}>

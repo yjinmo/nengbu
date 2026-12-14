@@ -5,6 +5,7 @@ export * from './recipes';
 export * from './recipeSteps';
 export * from './freshness';
 export * from './pantry';
+export * from './mealkit';
 export * from './planner';
 export * from './seasonal';
 export * from './shopping';

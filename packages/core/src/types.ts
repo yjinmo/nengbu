@@ -27,6 +27,7 @@ export const CATEGORIES = [
   '김치·반찬',
   '가공식품',
   '곡류·면',
+  '밀키트',
   '기타',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -49,7 +50,7 @@ export interface Ingredient {
 export const MEAL_SLOTS = ['아침', '점심', '저녁'] as const;
 export type MealSlot = (typeof MEAL_SLOTS)[number];
 
-export type DishKind = '밥' | '국·찌개' | '반찬' | '면' | '일품' | '간편식';
+export type DishKind = '밥' | '국·찌개' | '반찬' | '면' | '일품' | '간편식' | '밀키트';
 
 export interface Recipe {
   id: string;

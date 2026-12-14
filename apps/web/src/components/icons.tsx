@@ -8,6 +8,7 @@ import {
   House,
   Moon,
   Package,
+  PackageOpen,
   Refrigerator,
   Shapes,
   Snowflake,
@@ -36,6 +37,7 @@ export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   '김치·반찬': Soup,
   가공식품: Package,
   '곡류·면': Wheat,
+  밀키트: PackageOpen,
   기타: Shapes,
 };
 

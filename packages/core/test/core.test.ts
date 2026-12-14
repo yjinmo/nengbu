@@ -373,3 +373,49 @@ describe('장바구니 공유', () => {
     expect(text).toBe('[장보기 목록] 12월 14일 · 2가지\n☐ 돼지고기 (김치찌개, 제육볶음)\n☐ 대파');
   });
 });
+
+describe('밀키트', () => {
+  const kitMeals = (s: AppState) =>
+    s.plan!.days.flatMap((d) => d.meals.map((m) => ({ date: d.date, ...m }))).filter((m) => m.recipeId.startsWith('kit:'));
+
+  it('밀키트 하나는 식단의 한 끼로 딱 한 번 들어간다', () => {
+    const s = withFridge([
+      ['부대찌개', '밀키트'],
+      ['돼지고기', '육류'],
+      ['김치', '김치·반찬'],
+      ['두부', '두부·콩'],
+      ['달걀', '달걀·유제품'],
+      ['대파', '채소'],
+      ['양파', '채소'],
+    ]);
+    const kits = kitMeals(s);
+    expect(kits).toHaveLength(1);
+    expect(kits[0]!.recipeId).toBe('kit:부대찌개 밀키트');
+    expect(kits[0]!.missing).toEqual([]);
+    expect(kits[0]!.date).toBe(TODAY);
+  });
+
+  it('같은 밀키트를 두 개 넣으면 두 끼, 빼면 그 끼니가 바뀐다', () => {
+    let s = withFridge([
+      ['밀푀유나베 밀키트', '밀키트'],
+      ['밀푀유나베 밀키트', '밀키트', 'freezer'],
+      ['달걀', '달걀·유제품'],
+      ['대파', '채소'],
+    ]);
+    expect(kitMeals(s)).toHaveLength(2);
+    const id = s.inventory.find((i) => i.category === '밀키트')!.id;
+    s = reduce(s, { type: 'removeIngredient', id }, env(TODAY));
+    expect(kitMeals(s)).toHaveLength(1);
+    s = reduce(s, { type: 'removeIngredient', id: s.inventory.find((i) => i.category === '밀키트')!.id }, env(TODAY));
+    expect(kitMeals(s)).toHaveLength(0);
+  });
+
+  it('이름에 밀키트가 있으면 종류를 자동으로 밀키트로 정하고, 냉장 밀키트는 우선 소진된다', async () => {
+    const { guessIngredient, isPriority, recipeById } = await import('../src');
+    expect(guessIngredient('감바스 밀키트')).toEqual({ category: '밀키트', storage: 'fridge' });
+    const s = withFridge([['감바스', '밀키트']]);
+    expect(isPriority(s.inventory[0]!, s.settings.thresholds)).toBe(true);
+    // 냉장고에서 빠진 뒤에도 이름을 보여 줄 수 있다
+    expect(recipeById(RECIPES, 'kit:감바스 밀키트')?.name).toBe('감바스 밀키트');
+  });
+});

@@ -2,6 +2,7 @@ import { addDays, diffDays, monthOf } from './dates';
 import { freshnessOf, isPriority } from './freshness';
 import { buildPantry, missingFor, type Pantry } from './pantry';
 import { isSeasonal, recipeById } from './recipes';
+import { isKitRecipeId } from './mealkit';
 import type {
   Ingredient,
   ISODate,
@@ -29,10 +30,12 @@ interface History {
   count: Map<string, number>;
   /** 우선 소진 재료를 앞쪽 날짜에 쓰도록 하는 기준일 */
   start: ISODate;
+  /** 뒤쪽 날짜에 이미 잡혀 있어 남겨 둘 밀키트 */
+  reserved: Map<string, number>;
 }
 
 function newHistory(start: ISODate): History {
-  return { byDate: new Map(), count: new Map(), start };
+  return { byDate: new Map(), count: new Map(), start, reserved: new Map() };
 }
 
 function remember(h: History, date: ISODate, recipeId: string) {
@@ -82,7 +85,17 @@ function scoreRecipe(
   if (today.includes(recipe.id)) return null;
   if (!relaxed && yesterday.includes(recipe.id)) return null;
 
+  // 밀키트는 가진 개수만큼만 식단에 넣는다 (밀키트 하나 = 한 끼)
+  const kit = recipe.kind === '밀키트';
+  if (kit && mode === 'fridge') {
+    const have = pantry.get(recipe.ingredients[0]!)?.length ?? 0;
+    const planned = (history.count.get(recipe.id) ?? 0) + (history.reserved.get(recipe.id) ?? 0);
+    if (planned >= have) return null;
+  }
+
   let score = 100 - 15 * missing.length;
+  // 일부러 사 둔 밀키트는 다른 메뉴보다 먼저 넣는다
+  if (kit) score += 40;
   if (ctx.settings.kids && recipe.kid) score += 15;
 
   // 오래된 재료를 먼저 쓰도록
@@ -195,6 +208,13 @@ export function replanFrom(
   const pantry = buildPantry(ctx.inventory);
   const history = newHistory(fromDate);
   const slots = orderedSlots(ctx);
+  // 뒤쪽 날짜에 남아 있을 밀키트 끼니는 앞에서 또 쓰지 않도록 미리 잡아 둔다
+  if (keepValid)
+    for (const day of plan.days)
+      if (day.date >= fromDate)
+        for (const m of day.meals)
+          if (isKitRecipeId(m.recipeId) && slots.includes(m.slot) && pantry.has(recipeById(ctx.recipes, m.recipeId)?.ingredients[0] ?? ''))
+            history.reserved.set(m.recipeId, (history.reserved.get(m.recipeId) ?? 0) + 1);
 
   const days = plan.days.map((day) => {
     if (day.date < fromDate) {
@@ -209,10 +229,18 @@ export function replanFrom(
       if ((keepValid || existing?.chosen) && existing && recipe) {
         const missing = missingFor(recipe.ingredients, pantry);
         // 원래 계획보다 부족한 재료가 늘지 않았으면 유지
+        // 밀키트는 남은 개수보다 많이 잡혀 있으면 앞쪽 끼니부터 남긴다
+        const kitLeft =
+          recipe.kind !== '밀키트' ||
+          existing.missing.length > 0 ||
+          (history.count.get(recipe.id) ?? 0) < (pantry.get(recipe.ingredients[0]!)?.length ?? 0);
         const stillOk =
+          kitLeft &&
           missing.every((k) => existing.missing.includes(k)) &&
           !(ctx.settings.kids && recipe.spicy);
         if (stillOk) {
+          const r = history.reserved.get(existing.recipeId);
+          if (r) history.reserved.set(existing.recipeId, r - 1);
           // 이번 변경으로 바뀐 메뉴만 표시하도록 이전 교체 표시는 지운다
           const kept: PlannedMeal = { slot, recipeId: existing.recipeId, missing };
           if (existing.chosen) kept.chosen = true;

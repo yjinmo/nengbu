@@ -622,3 +622,5 @@ button .ic, a .ic { margin-right: 4px; }
 .meal-actions .ghost { white-space: nowrap; font-size: 13px; }
 .recos li > div:first-child { min-width: 0; }
 .pick { flex-wrap: wrap; justify-content: flex-end; }
+.tag.kit-tag { background: #efe6f7; color: #6b3fa0; }
+.kit-hint { color: #6b3fa0; }
