@@ -978,3 +978,26 @@ button .ic, a .ic { margin-right: 4px; }
 .add-sheet { display: grid; gap: 12px; }
 .added-now { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fridge); background: var(--fridge-soft); padding: 8px 12px; border-radius: 10px; }
 .added-now .ic { margin: 0; flex: none; }
+
+/* 재료로 만들 수 있는 요리 · 나의 레시피 */
+.tag.mine-tag { background: #fde9d9; color: #a4501b; vertical-align: middle; margin-left: 6px; }
+.add-mine { width: 100%; }
+.dish-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; max-height: 52vh; overflow-y: auto; border-radius: 14px; background: var(--bg); }
+.dish-list li + li { border-top: 1px solid var(--line); }
+.dish-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: transparent; border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.dish-row:active { background: var(--fridge-soft); }
+.dish-main { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.dish-main strong { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.dish-main .tag.mine-tag { margin-left: 2px; }
+.ok-text { color: var(--fridge); font-weight: 600; }
+.my-recipe { display: grid; gap: 12px; }
+.ing-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ing-chips li { display: inline-flex; align-items: center; gap: 2px; padding: 4px 4px 4px 12px; border-radius: 999px; background: var(--fridge-soft); color: var(--ink); font-size: 14px; font-weight: 600; }
+.ing-chips button { border: 0; background: transparent; padding: 4px; border-radius: 999px; cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+.ing-add { display: flex; gap: 8px; }
+.ing-add input { flex: 1; min-width: 0; }
+.ing-add .secondary { white-space: nowrap; }
+.check-line { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.mine-actions { gap: 8px; }
+.danger-text { color: var(--old); }
+#recipe-title .tag { font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: 0; }

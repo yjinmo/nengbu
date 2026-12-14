@@ -94,6 +94,18 @@ export function recipeById(recipes: Recipe[], id: string): Recipe | undefined {
   return recipes.find((r) => r.id === id) ?? (isKitRecipeId(id) ? kitRecipe(id.slice(KIT_PREFIX.length)) : undefined);
 }
 
+/** 나의 레시피 id 앞머리 */
+export const MY_PREFIX = 'my:';
+
+export function isMyRecipeId(id: string): boolean {
+  return id.startsWith(MY_PREFIX);
+}
+
+/** 이 재료가 꼭 필요하거나 있으면 좋은 메뉴 모두 */
+export function recipesWithIngredient(recipes: Recipe[], key: string): Recipe[] {
+  return recipes.filter((r) => r.ingredients.includes(key) || !!r.optional?.includes(key));
+}
+
 export function isSeasonal(recipe: Recipe, month: number): boolean {
   return !!recipe.months?.includes(month);
 }
@@ -111,9 +123,14 @@ export interface RecipeDetail {
 export function recipeDetail(recipe: Recipe): RecipeDetail {
   const q = encodeURIComponent(`${recipe.name} 레시피`);
   return {
-    steps: RECIPE_STEPS[recipe.id] ?? [],
+    steps: recipe.steps ?? RECIPE_STEPS[recipe.id] ?? [],
     source: RECIPE_SOURCES[recipe.id],
     youtubeUrl: `https://www.youtube.com/results?search_query=${q}`,
     webUrl: `https://www.10000recipe.com/recipe/list.html?q=${encodeURIComponent(recipe.name)}`,
   };
+}
+
+/** 기본 레시피 + 나의 레시피 */
+export function allRecipes(state: { myRecipes: Recipe[] }): Recipe[] {
+  return state.myRecipes.length ? [...RECIPES, ...state.myRecipes] : RECIPES;
 }

@@ -40,6 +40,7 @@ export function initialState(): AppState {
     nextWeek: [],
     customNames: [],
     favorites: [],
+    myRecipes: [],
   };
 }
 
@@ -79,7 +80,10 @@ export type Action =
   /** 장본 재료를 냉장고에 넣기 */
   | { type: 'shoppingToFridge'; id: string; storage?: StorageType }
   /** 체크한 장바구니 항목을 한꺼번에 냉장고로 */
-  | { type: 'doneShoppingToFridge' };
+  | { type: 'doneShoppingToFridge' }
+  /** 나의 레시피 추가 (같은 id 면 고치기) */
+  | { type: 'saveMyRecipe'; recipe: Recipe }
+  | { type: 'removeMyRecipe'; id: string };
 
 export interface ReduceEnv {
   today: ISODate;
@@ -90,7 +94,7 @@ export interface ReduceEnv {
 const ctxOf = (s: AppState, recipes: Recipe[]): PlanContext => ({
   inventory: s.inventory,
   // 냉장고의 밀키트는 그 자체로 메뉴가 된다
-  recipes: [...recipes, ...kitRecipes(s.inventory)],
+  recipes: [...recipes, ...s.myRecipes, ...kitRecipes(s.inventory)],
   settings: s.settings,
 });
 
@@ -337,6 +341,28 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
       return { ...next, shopping: next.shopping.filter((i) => i.id !== action.id) };
     }
 
+    case 'saveMyRecipe': {
+      const recipe: Recipe = { ...action.recipe, mine: true };
+      const exists = state.myRecipes.some((r) => r.id === recipe.id);
+      const myRecipes = exists
+        ? state.myRecipes.map((r) => (r.id === recipe.id ? recipe : r))
+        : [recipe, ...state.myRecipes];
+      const next = { ...state, myRecipes };
+      // 고친 레시피로 더는 못 만드는 끼니만 바꾼다
+      return exists && next.plan ? syncPlan(next, env, 'repair') : next;
+    }
+
+    case 'removeMyRecipe': {
+      if (!state.myRecipes.some((r) => r.id === action.id)) return state;
+      const next: AppState = {
+        ...state,
+        myRecipes: state.myRecipes.filter((r) => r.id !== action.id),
+        favorites: state.favorites.filter((f) => f.recipeId !== action.id),
+        nextWeek: state.nextWeek.filter((id) => id !== action.id),
+      };
+      return next.plan ? syncPlan(next, env, 'repair') : next;
+    }
+
     case 'doneShoppingToFridge':
       return state.shopping
         .filter((i) => i.done)
@@ -365,5 +391,6 @@ export function hydrate(raw: unknown): AppState {
     nextWeek: Array.isArray(r.nextWeek) ? r.nextWeek : [],
     customNames: Array.isArray(r.customNames) ? r.customNames : [],
     favorites: Array.isArray(r.favorites) ? r.favorites : [],
+    myRecipes: Array.isArray(r.myRecipes) ? r.myRecipes : [],
   };
 }

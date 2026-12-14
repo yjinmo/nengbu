@@ -467,3 +467,35 @@ describe('같은 날 같은 재료', () => {
     expect(sameDayDuplicates(s.inventory, '  ', TODAY)).toHaveLength(0);
   });
 });
+
+describe('나의 레시피', () => {
+  it('재료로 만들 수 있는 메뉴를 모두 찾는다', async () => {
+    const { recipesWithIngredient } = await import('../src');
+    const list = recipesWithIngredient(RECIPES, '두부');
+    expect(list.length).toBeGreaterThan(3);
+    expect(list.every((r) => r.ingredients.includes('두부') || r.optional?.includes('두부'))).toBe(true);
+  });
+
+  it('추가하면 식단에 쓰이고, 지우면 식단·또 먹기에서 빠진다', async () => {
+    const { allRecipes, recipesWithIngredient } = await import('../src');
+    let s = withFridge([['우리집소스', '기타']]);
+    const recipe = {
+      id: 'my:1',
+      name: '우리집 소스 덮밥',
+      kind: '일품' as const,
+      ingredients: ['우리집소스'],
+      steps: ['밥을 담는다', '소스를 붓는다'],
+    };
+    s = reduce(s, { type: 'saveMyRecipe', recipe }, env(TODAY));
+    expect(s.myRecipes[0]).toMatchObject({ id: 'my:1', mine: true });
+    expect(recipesWithIngredient(allRecipes(s), '우리집소스').map((r) => r.id)).toEqual(['my:1']);
+    const used = () => s.plan!.days.flatMap((d) => d.meals).filter((m) => m.recipeId === 'my:1').length;
+    // 직접 새로 짜면 나의 레시피도 식단 후보가 된다
+    s = { ...s, plan: null };
+    s = reduce(s, { type: 'ensurePlan' }, env(TODAY));
+    expect(used()).toBeGreaterThan(0);
+    s = reduce(s, { type: 'removeMyRecipe', id: 'my:1' }, env(TODAY));
+    expect(s.myRecipes).toHaveLength(0);
+    expect(used()).toBe(0);
+  });
+});

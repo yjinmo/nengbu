@@ -1,5 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import {
+  allRecipes,
+  ingredientKey,
+  recipesWithIngredient,
   findCatalogEntry,
   freshnessOf,
   isLiked,
@@ -12,13 +15,16 @@ import {
   type StorageType,
 } from '@nengbu/core';
 import { eulReul, formatDate, type ViewProps } from './types';
-import { Flame, FlameKindling, Heart, HeartOff, Plus, Trash2 } from 'lucide-react';
+import { ChefHat, Flame, FlameKindling, Heart, HeartOff, Plus, Trash2 } from 'lucide-react';
+import { DishesSheet, MyRecipeForm } from './MyRecipe';
 import { ActionSheet } from './ActionSheet';
 import { CATEGORY_ICON, Ic, STORAGE_ICON } from './icons';
 
 type ShelfFilter = StorageType | 'all';
 
-export function FridgeView({ state, today, dispatch, notify, openAdd }: ViewProps) {
+export function FridgeView({ state, today, dispatch, notify, openAdd, showRecipe }: ViewProps) {
+  const [dishesFor, setDishesFor] = useState<string | null>(null);
+  const [myForm, setMyForm] = useState<string | null>(null);
   const [shelf, setShelf] = useState<ShelfFilter>('all');
   const [selected, setSelected] = useState<Ingredient | null>(null);
   const priorityItems = state.inventory.filter((i) => isPriority(i, state.settings.thresholds));
@@ -104,7 +110,30 @@ export function FridgeView({ state, today, dispatch, notify, openAdd }: ViewProp
           onLike={() => like(selected)}
           onPriority={(on) => setPrio(selected, on)}
           onRemove={() => remove(selected)}
+          onDishes={isKitItem(selected) ? undefined : () => setDishesFor(selected.name)}
+          dishCount={isKitItem(selected) ? 0 : recipesWithIngredient(allRecipes(state), ingredientKey(selected.name)).length}
           onClose={() => setSelected(null)}
+        />
+      )}
+      {dishesFor && (
+        <DishesSheet
+          state={state}
+          name={dishesFor}
+          onOpenRecipe={showRecipe}
+          onAddMine={() => setMyForm(dishesFor)}
+          onClose={() => setDishesFor(null)}
+        />
+      )}
+      {myForm !== null && (
+        <MyRecipeForm
+          state={state}
+          preset={myForm}
+          onSave={(recipe) => {
+            dispatch({ type: 'saveMyRecipe', recipe });
+            notify(`${eulReul(recipe.name)} 나의 레시피로 저장했어요. 식단을 새로 짤 때 들어가요.`);
+            setMyForm(null);
+          }}
+          onClose={() => setMyForm(null)}
         />
       )}
     </div>
@@ -256,6 +285,8 @@ function ItemSheet({
   onLike,
   onPriority,
   onRemove,
+  onDishes,
+  dishCount,
   onClose,
 }: {
   item: Ingredient;
@@ -266,6 +297,8 @@ function ItemSheet({
   onLike: () => void;
   onPriority: (on: boolean) => void;
   onRemove: () => void;
+  onDishes?: () => void;
+  dishCount: number;
   onClose: () => void;
 }) {
   const f = freshnessOf(item, today, thresholds);
@@ -275,6 +308,17 @@ function ItemSheet({
       subtitle={`${item.category} · ${STORAGE_PLACE[item.storage]} · ${formatDate(item.addedAt)}에 넣음 (${f.days === 0 ? '오늘' : `${f.days}일째`}, 기준 ${f.limit}일)`}
       onClose={onClose}
       actions={[
+        ...(onDishes
+          ? [
+              {
+                icon: ChefHat,
+                label: '이 재료로 만들 수 있는 요리',
+                hint: dishCount ? `${dishCount}가지 · 나의 레시피도 여기서 추가해요` : '나의 레시피를 추가할 수 있어요',
+                tone: 'accent' as const,
+                onSelect: onDishes,
+              },
+            ]
+          : []),
         {
           icon: liked ? HeartOff : Heart,
           label: liked ? '좋아요 해제' : '좋아하는 재료로',

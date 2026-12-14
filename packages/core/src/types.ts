@@ -70,6 +70,10 @@ export interface Recipe {
   spicy?: boolean;
   /** 아이들이 잘 먹는 메뉴 (어린이 설정 시 우선) */
   kid?: boolean;
+  /** 사용자가 직접 적은 만드는 법 (나의 레시피) */
+  steps?: string[];
+  /** 사용자가 직접 추가한 나의 레시피 */
+  mine?: boolean;
 }
 
 export interface PlannedMeal {
@@ -129,6 +133,8 @@ export interface AppState {
   customNames: CustomName[];
   /** 또 먹기로 고른 메뉴 모음 (메모와 함께) */
   favorites: Favorite[];
+  /** 사용자가 직접 추가한 레시피 (식단에도 들어간다) */
+  myRecipes: Recipe[];
 }
 
 export interface Favorite {
