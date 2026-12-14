@@ -5,11 +5,12 @@ import {
   monthOf,
   recipeById,
   recommendForWeek,
-  RECIPES,
+  allRecipes,
   shoppingFromPlan,
   weekdayKo,
   type MealSlot,
   type PlannedMeal,
+  type Recipe,
   type Recommendation,
 } from '@nengbu/core';
 import { useMemo, useState } from 'react';
@@ -23,6 +24,7 @@ const SLOT_ORDER: MealSlot[] = ['아침', '점심', '저녁'];
 
 export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: ViewProps) {
   const plan = state.plan;
+  const recipes = useMemo(() => allRecipes(state), [state.myRecipes]);
   const { settings } = state;
   const pantry = useMemo(() => buildPantry(state.inventory), [state.inventory]);
   const priorityKeys = useMemo(() => {
@@ -30,12 +32,12 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
     for (const [k, items] of pantry) if (items.some((i) => isPriority(i, settings.thresholds))) keys.add(k);
     return keys;
   }, [pantry, settings.thresholds]);
-  const toBuy = shoppingFromPlan(plan, RECIPES, today);
+  const toBuy = shoppingFromPlan(plan, recipes, today);
   const slots = SLOT_ORDER.filter((s) => settings.slots.includes(s));
 
   const recs = useMemo(() => {
     if (!plan || !settings.allowShopping) return new Map<string, Recommendation[]>();
-    return recommendForWeek(plan, { inventory: state.inventory, recipes: RECIPES, settings }, today, 2);
+    return recommendForWeek(plan, { inventory: state.inventory, recipes, settings }, today, 2);
   }, [plan, state.inventory, settings, today]);
 
   /** 요일 카드는 모두 펼친 채로 시작하고, 접은 날만 기억해요 */
@@ -139,7 +141,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
           <ul className="chips">
             {state.nextWeek.map((id) => (
               <li key={id} className="chip on">
-                {recipeById(RECIPES, id)?.name ?? id}
+                {recipeById(recipes, id)?.name ?? id}
                 <button
                   className="chip-x"
                   aria-label="다음 주 목록에서 빼기"
@@ -181,7 +183,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                         ? slots
                             .map((sl) => day.meals.find((m) => m.slot === sl))
                             .filter(Boolean)
-                            .map((m) => recipeById(RECIPES, m!.recipeId)?.name)
+                            .map((m) => recipeById(recipes, m!.recipeId)?.name)
                             .join(' · ')
                         : '비어 있어요'}
                     </span>
@@ -197,6 +199,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                       const m = day.meals.find((x) => x.slot === slot);
                       return m ? (
                         <MealRow
+                          recipes={recipes}
                           key={slot}
                           meal={m}
                           date={day.date}
@@ -232,7 +235,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                       {recoOpen && (
                         <ul>
                           {dayRecs.map((r) => {
-                            const recipe = recipeById(RECIPES, r.recipeId)!;
+                            const recipe = recipeById(recipes, r.recipeId)!;
                             return (
                               <li key={r.recipeId}>
                                 <button
@@ -267,10 +270,10 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
       {mealSheet && (() => {
         const day = plan.days.find((d) => d.date === mealSheet.date);
         const m = day?.meals.find((x) => x.slot === mealSheet.slot);
-        const recipe = m && recipeById(RECIPES, m.recipeId);
+        const recipe = m && recipeById(recipes, m.recipeId);
         if (!m || !recipe) return null;
         const past = mealSheet.date < today;
-        const prev = m.replacedFrom ? recipeById(RECIPES, m.replacedFrom) : undefined;
+        const prev = m.replacedFrom ? recipeById(recipes, m.replacedFrom) : undefined;
         return (
           <ActionSheet
             title={recipe.name}
@@ -314,11 +317,11 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
         if (!m) return null;
         return (
           <AgainSheet
-            name={recipeById(RECIPES, m.recipeId)?.name ?? ''}
+            name={recipeById(recipes, m.recipeId)?.name ?? ''}
             memo={state.favorites.find((f) => f.recipeId === m.recipeId)?.memo ?? ''}
             onClose={() => setAgainSheet(null)}
             onAgain={(thisWeek, nextWeek, memo) => {
-              const recipeName = recipeById(RECIPES, m.recipeId)?.name ?? '';
+              const recipeName = recipeById(recipes, m.recipeId)?.name ?? '';
               const msgs: string[] = [];
               let current = dispatch({ type: 'saveFavorite', recipeId: m.recipeId, memo });
               if (thisWeek) {
@@ -343,7 +346,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
       })()}
 
       {recoSheet && (() => {
-        const recipe = recipeById(RECIPES, recoSheet.recipeId);
+        const recipe = recipeById(recipes, recoSheet.recipeId);
         if (!recipe) return null;
         return (
           <ActionSheet
@@ -357,7 +360,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                 label: `${slot}에 넣기`,
                 hint: (() => {
                   const cur = plan.days.find((d) => d.date === recoSheet.date)?.meals.find((x) => x.slot === slot);
-                  return cur ? `지금: ${recipeById(RECIPES, cur.recipeId)?.name ?? ''}` : '비어 있는 끼니';
+                  return cur ? `지금: ${recipeById(recipes, cur.recipeId)?.name ?? ''}` : '비어 있는 끼니';
                 })(),
                 tone: 'accent' as const,
                 onSelect: () => {
@@ -375,6 +378,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
 
 /** 끼니 한 줄: 메뉴 이름과 가장 중요한 태그 하나만. 누르면 메뉴 창 */
 function MealRow({
+  recipes,
   meal,
   date,
   have,
@@ -383,6 +387,7 @@ function MealRow({
   inNextWeek,
   onOpen,
 }: {
+  recipes: Recipe[];
   meal: PlannedMeal;
   date: string;
   have: (key: string) => boolean;
@@ -391,9 +396,9 @@ function MealRow({
   inNextWeek: boolean;
   onOpen: () => void;
 }) {
-  const recipe = recipeById(RECIPES, meal.recipeId);
+  const recipe = recipeById(recipes, meal.recipeId);
   if (!recipe) return null;
-  const prev = meal.replacedFrom ? recipeById(RECIPES, meal.replacedFrom) : undefined;
+  const prev = meal.replacedFrom ? recipeById(recipes, meal.replacedFrom) : undefined;
   const used = [...recipe.ingredients, ...(recipe.optional ?? []).filter(have)].filter((k) => !meal.missing.includes(k));
   const isKit = recipe.kind === '밀키트';
   // 가장 중요한 태그 하나만 색으로: 우선 소진 > 또 먹기 > 추천 > 밀키트 > 제철

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { buildPantry, recipeById, recipeDetail, RECIPES, type AppState } from '@nengbu/core';
+import { allRecipes, buildPantry, recipeById, recipeDetail, type AppState } from '@nengbu/core';
 import { NeedActions } from './NeedActions';
-import { Camera, Check, ImagePlus, Pencil, ScanText, Trash2, Baby, CirclePlay, CirclePlus, CookingPot, Droplet, ExternalLink, NotebookPen, ShoppingBasket, X } from 'lucide-react';
+import { Camera, ChefHat, Check, ImagePlus, Pencil, ScanText, Trash2, Baby, CirclePlay, CirclePlus, CookingPot, Droplet, ExternalLink, NotebookPen, ShoppingBasket, X } from 'lucide-react';
 import { Ic } from './icons';
-import type { Dispatch } from './types';
+import { ActionSheet } from './ActionSheet';
+import { MyRecipeForm } from './MyRecipe';
+import { eulReul, type Dispatch } from './types';
 import { useKitPhotos } from '../kitPhotos';
 
 export function RecipeSheet({
@@ -24,7 +26,10 @@ export function RecipeSheet({
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
-  const recipe = recipeById(RECIPES, recipeId);
+  const recipes = allRecipes(state);
+  const recipe = recipeById(recipes, recipeId);
+  const [editing, setEditing] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
   const isKit = recipe?.kind === '밀키트';
   const kit = useKitPhotos(isKit ? recipe!.name : null);
   if (!recipe) return null;
@@ -47,7 +52,15 @@ export function RecipeSheet({
     >
       <div className="sheet-body">
         <header>
-          <h2 id="recipe-title">{recipe.name}</h2>
+          <h2 id="recipe-title">
+            {recipe.name}
+            {recipe.mine && (
+              <span className="tag mine-tag">
+                <Ic as={ChefHat} size={12} />
+                나의 레시피
+              </span>
+            )}
+          </h2>
           <button className="ghost icon" onClick={() => ref.current?.close()} aria-label="닫기">
             <Ic as={X} size={20} style={{ margin: 0 }} />
           </button>
@@ -105,7 +118,20 @@ export function RecipeSheet({
           </>
         )}
 
-        {!isKit && (
+        {recipe.mine && (
+          <div className="row-end mine-actions">
+            <button className="secondary" onClick={() => setEditing(true)}>
+              <Ic as={Pencil} size={16} />
+              고치기
+            </button>
+            <button className="ghost danger-text" onClick={() => setConfirmDel(true)}>
+              <Ic as={Trash2} size={16} />
+              지우기
+            </button>
+          </div>
+        )}
+
+        {!isKit && !recipe.mine && (
         <div className="links">
           <a className="primary" href={detail.youtubeUrl} target="_blank" rel="noreferrer">
             <Ic as={CirclePlay} size={18} />
@@ -118,6 +144,38 @@ export function RecipeSheet({
         </div>
         )}
       </div>
+      {editing && (
+        <MyRecipeForm
+          state={state}
+          initial={recipe}
+          onSave={(r) => {
+            dispatch({ type: 'saveMyRecipe', recipe: r });
+            notify('나의 레시피를 고쳤어요.');
+            setEditing(false);
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
+      {confirmDel && (
+        <ActionSheet
+          title={`${recipe.name} 지우기`}
+          subtitle="식단과 또 먹기에서도 빠져요. 되돌릴 수 없어요."
+          onClose={() => setConfirmDel(false)}
+          actions={[
+            {
+              icon: Trash2,
+              label: '나의 레시피 지우기',
+              tone: 'danger',
+              keepOpen: true,
+              onSelect: () => {
+                ref.current?.close();
+                dispatch({ type: 'removeMyRecipe', id: recipe.id });
+                notify(`나의 레시피 ${eulReul(recipe.name)} 지웠어요.`);
+              },
+            },
+          ]}
+        />
+      )}
     </dialog>
   );
 }

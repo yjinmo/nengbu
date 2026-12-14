@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { recipeById, RECIPES, weekdayKo, type Favorite } from '@nengbu/core';
+import { allRecipes, recipeById, weekdayKo, type Favorite, type Recipe } from '@nengbu/core';
 import { Ellipsis, CalendarCheck, CalendarClock, CalendarDays, CalendarPlus, CalendarX, Check, NotebookPen, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { Ic } from './icons';
 import { ActionSheet } from './ActionSheet';
@@ -19,6 +19,7 @@ export function FavoritesView({ state, today, dispatch, notify, goTo, showRecipe
     );
   }
 
+  const recipes = allRecipes(state);
   const inThisWeek = (id: string) =>
     !!state.plan?.days.some((d) => d.date > today && d.meals.some((m) => m.recipeId === id));
 
@@ -34,13 +35,14 @@ export function FavoritesView({ state, today, dispatch, notify, goTo, showRecipe
       <ul className="favs">
         {state.favorites.map((f) => (
           <FavoriteCard
+            recipes={recipes}
             key={f.recipeId}
             fav={f}
             planned={inThisWeek(f.recipeId)}
             inNextWeek={state.nextWeek.includes(f.recipeId)}
             onOpen={() => showRecipe(f.recipeId)}
             onThisWeek={() => {
-              const name = recipeById(RECIPES, f.recipeId)?.name ?? '';
+              const name = recipeById(recipes, f.recipeId)?.name ?? '';
               const before = countAgain(state, f.recipeId);
               const next = dispatch({ type: 'againThisWeek', recipeId: f.recipeId });
               if (countAgain(next, f.recipeId) > before) {
@@ -52,7 +54,7 @@ export function FavoritesView({ state, today, dispatch, notify, goTo, showRecipe
               }
             }}
             onNextWeek={() => {
-              const name = recipeById(RECIPES, f.recipeId)?.name ?? '';
+              const name = recipeById(recipes, f.recipeId)?.name ?? '';
               if (state.nextWeek.includes(f.recipeId)) {
                 dispatch({ type: 'removeNextWeek', recipeId: f.recipeId });
                 notify(`${eulReul(name)} 다음 주 목록에서 뺐어요.`);
@@ -66,7 +68,7 @@ export function FavoritesView({ state, today, dispatch, notify, goTo, showRecipe
               notify('메모를 저장했어요.');
             }}
             onRemove={() => {
-              const name = recipeById(RECIPES, f.recipeId)?.name ?? '';
+              const name = recipeById(recipes, f.recipeId)?.name ?? '';
               dispatch({ type: 'removeFavorite', recipeId: f.recipeId });
               notify(`${eulReul(name)} 또 먹기 목록에서 지웠어요.`);
             }}
@@ -82,6 +84,7 @@ function countAgain(state: ViewProps['state'], id: string) {
 }
 
 function FavoriteCard({
+  recipes,
   fav,
   planned,
   inNextWeek,
@@ -91,6 +94,7 @@ function FavoriteCard({
   onSaveMemo,
   onRemove,
 }: {
+  recipes: Recipe[];
   fav: Favorite;
   planned: boolean;
   inNextWeek: boolean;
@@ -100,7 +104,7 @@ function FavoriteCard({
   onSaveMemo: (memo: string) => void;
   onRemove: () => void;
 }) {
-  const recipe = recipeById(RECIPES, fav.recipeId);
+  const recipe = recipeById(recipes, fav.recipeId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(fav.memo);
   const [more, setMore] = useState(false);
