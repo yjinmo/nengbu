@@ -3,12 +3,13 @@ import { freshnessAlerts, monthOf, weekdayKo } from '@nengbu/core';
 import { useAppState, useToday } from './store';
 import { FavoritesView } from './components/FavoritesView';
 import { FridgeView } from './components/FridgeView';
+import { AddIngredientSheet } from './components/AddIngredientSheet';
 import { PlanView } from './components/PlanView';
 import { SeasonView } from './components/SeasonView';
 import { SettingsView } from './components/SettingsView';
 import { RecipeSheet } from './components/RecipeSheet';
 import type { Dispatch } from './components/types';
-import { CalendarDays, Leaf, Refrigerator, Repeat, Settings, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Leaf, Plus, Refrigerator, Repeat, Settings, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { Ic } from './components/icons';
 
 type Tab = 'fridge' | 'plan' | 'again' | 'season' | 'settings';
@@ -27,6 +28,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>(() => (localStorage.getItem('nengbu/tab') as Tab) || 'fridge');
   const [toast, setToast] = useState<string | null>(null);
   const [recipeId, setRecipeId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => localStorage.setItem('nengbu/tab', tab), [tab]);
   useEffect(() => {
@@ -39,7 +41,7 @@ export function App() {
   const oldCount = alerts.filter((a) => a.freshness.status === 'old').length;
   const shoppingCount = state.shopping.filter((s) => !s.done).length;
 
-  const props = { state, today, dispatch: dispatch as Dispatch, notify: setToast, goTo: setTab, showRecipe: setRecipeId };
+  const props = { state, today, dispatch: dispatch as Dispatch, notify: setToast, goTo: setTab, showRecipe: setRecipeId, openAdd: () => setAdding(true) };
 
   return (
     <div className="app">
@@ -83,6 +85,16 @@ export function App() {
           notify={setToast}
           onClose={() => setRecipeId(null)}
         />
+      )}
+
+      {ready && (
+        <button className="fab" onClick={() => setAdding(true)} aria-label="재료 넣기">
+          <Ic as={Plus} size={28} strokeWidth={2.4} />
+        </button>
+      )}
+
+      {adding && (
+        <AddIngredientSheet state={state} today={today} dispatch={dispatch as Dispatch} notify={setToast} onClose={() => setAdding(false)} />
       )}
 
       {toast && (

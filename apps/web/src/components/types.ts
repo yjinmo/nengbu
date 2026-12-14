@@ -9,6 +9,8 @@ export interface ViewProps {
   notify: (msg: string) => void;
   goTo: (tab: 'fridge' | 'plan' | 'again' | 'season' | 'settings') => void;
   showRecipe: (recipeId: string) => void;
+  /** 재료 넣기 창 열기 */
+  openAdd: () => void;
 }
 
 export function formatDate(iso: string): string {
