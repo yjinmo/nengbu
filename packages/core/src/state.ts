@@ -24,6 +24,7 @@ export function defaultSettings(): Settings {
     thresholds: cloneThresholds(),
     allowShopping: true,
     kids: false,
+    liked: [],
   };
 }
 
@@ -54,6 +55,8 @@ export type Action =
   /** 맛있었던 메뉴를 다음 주 식단에 넣기 */
   | { type: 'againNextWeek'; recipeId: string }
   | { type: 'removeNextWeek'; recipeId: string }
+  /** 재료 좋아요 켜기/끄기 (빼고 다시 넣어도 유지) */
+  | { type: 'toggleLiked'; name: string }
   /** 자동완성에 추가된 내 재료 이름 지우기 */
   | { type: 'removeCustomName'; name: string }
   /** 끼니 비우기 */
@@ -116,6 +119,15 @@ function newWeek(s: AppState, env: ReduceEnv): AppState {
   return { ...s, plan, nextWeek: [] };
 }
 
+/** 좋아요를 저장하는 키: 재료 사전에 있으면 대표 이름, 없으면 정규화한 이름 */
+export function likedKey(name: string): string {
+  return findCatalogEntry(name)?.key ?? normalizeName(name);
+}
+
+export function isLiked(name: string, liked: string[]): boolean {
+  return liked.includes(likedKey(name));
+}
+
 /** 이름만으로 재료 종류·보관 방식을 추측 (입력 폼 기본값) */
 export function guessIngredient(
   name: string,
@@ -147,6 +159,15 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
       return state.nextWeek.includes(action.recipeId)
         ? state
         : { ...state, nextWeek: [...state.nextWeek, action.recipeId] };
+
+    case 'toggleLiked': {
+      const key = likedKey(action.name);
+      if (!key) return state;
+      const liked = state.settings.liked.includes(key)
+        ? state.settings.liked.filter((k) => k !== key)
+        : [...state.settings.liked, key];
+      return syncPlan({ ...state, settings: { ...state.settings, liked } }, env, 'rebuild');
+    }
 
     case 'removeCustomName': {
       const n = normalizeName(action.name);
@@ -286,6 +307,7 @@ export function hydrate(raw: unknown): AppState {
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<AppState>;
   const settings = { ...base.settings, ...(r.settings ?? {}) };
+  if (!Array.isArray(settings.liked)) settings.liked = [];
   settings.thresholds = {
     fridge: { ...base.settings.thresholds.fridge, ...(r.settings?.thresholds?.fridge ?? {}) },
     freezer: { ...base.settings.thresholds.freezer, ...(r.settings?.thresholds?.freezer ?? {}) },
