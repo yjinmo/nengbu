@@ -1001,3 +1001,46 @@ button .ic, a .ic { margin-right: 4px; }
 .mine-actions { gap: 8px; }
 .danger-text { color: var(--old); }
 #recipe-title .tag { font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: 0; }
+
+/* 메뉴 창 닫기: 크게, 위쪽 X, 아래쪽은 화면에 붙어 있게 */
+.grabber { border: 0; padding: 0; cursor: pointer; position: relative; }
+.grabber::after { content: ''; position: absolute; inset: -12px -40px; }
+.as-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.as-title h2 { flex: 1; min-width: 0; padding-top: 6px; }
+.as-x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -2px -8px 0 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.as-x:active { background: var(--line); }
+.as-foot {
+  position: sticky;
+  bottom: calc(-24px - env(safe-area-inset-bottom));
+  margin: 4px -20px calc(-24px - env(safe-area-inset-bottom));
+  padding: 10px 20px calc(14px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  box-shadow: 0 -8px 12px -10px rgba(29, 43, 42, 0.25);
+  z-index: 1;
+}
+.as-cancel {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 12px;
+  cursor: pointer;
+}
+.as-cancel:active { background: var(--line); }
+.ghost.icon { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
