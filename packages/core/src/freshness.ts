@@ -13,6 +13,7 @@ export const DEFAULT_THRESHOLDS: FreshnessThresholds = {
     '김치·반찬': 30,
     가공식품: 14,
     '곡류·면': 30,
+    밀키트: 3,
     기타: 7,
   },
   freezer: {
@@ -25,6 +26,7 @@ export const DEFAULT_THRESHOLDS: FreshnessThresholds = {
     '김치·반찬': 90,
     가공식품: 90,
     '곡류·면': 90,
+    밀키트: 90,
     기타: 60,
   },
   room: {
@@ -37,6 +39,7 @@ export const DEFAULT_THRESHOLDS: FreshnessThresholds = {
     '김치·반찬': 3,
     가공식품: 90,
     '곡류·면': 180,
+    밀키트: 30,
     기타: 14,
   },
 };

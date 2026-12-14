@@ -1,5 +1,6 @@
 import { RECIPE_SOURCES, RECIPE_STEPS } from './recipeSteps';
 import { MORE_RECIPES } from './recipesMore';
+import { isKitRecipeId, kitRecipe, KIT_PREFIX } from './mealkit';
 import type { Recipe } from './types';
 
 const 겨울 = [12, 1, 2];
@@ -88,7 +89,8 @@ const BASE_RECIPES: Recipe[] = [
 export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES];
 
 export function recipeById(recipes: Recipe[], id: string): Recipe | undefined {
-  return recipes.find((r) => r.id === id);
+  // 밀키트 메뉴는 냉장고에서 빠진 뒤에도 이름을 보여 줄 수 있게 id 로 만든다
+  return recipes.find((r) => r.id === id) ?? (isKitRecipeId(id) ? kitRecipe(id.slice(KIT_PREFIX.length)) : undefined);
 }
 
 export function isSeasonal(recipe: Recipe, month: number): boolean {
@@ -108,7 +110,9 @@ export interface RecipeDetail {
 export function recipeDetail(recipe: Recipe): RecipeDetail {
   const q = encodeURIComponent(`${recipe.name} 레시피`);
   return {
-    steps: RECIPE_STEPS[recipe.id] ?? [],
+    steps:
+      RECIPE_STEPS[recipe.id] ??
+      (recipe.kind === '밀키트' ? ['밀키트 포장에 적힌 조리법대로 만들어요.', '냉장고에 있는 채소나 달걀을 곁들이면 더 푸짐해요.'] : []),
     source: RECIPE_SOURCES[recipe.id],
     youtubeUrl: `https://www.youtube.com/results?search_query=${q}`,
     webUrl: `https://www.10000recipe.com/recipe/list.html?q=${encodeURIComponent(recipe.name)}`,

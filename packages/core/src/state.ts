@@ -3,6 +3,7 @@ import { addDays } from './dates';
 import { DEFAULT_THRESHOLDS } from './freshness';
 import { chooseMeal, generatePlan, placeAgain, planCoversDate, replanFrom, swapMeal, type PlanContext } from './planner';
 import { mergeShopping } from './shopping';
+import { kitRecipes, MEAL_KIT } from './mealkit';
 import type {
   AppState,
   CustomName,
@@ -86,7 +87,8 @@ export interface ReduceEnv {
 
 const ctxOf = (s: AppState, recipes: Recipe[]): PlanContext => ({
   inventory: s.inventory,
-  recipes,
+  // 냉장고의 밀키트는 그 자체로 메뉴가 된다
+  recipes: [...recipes, ...kitRecipes(s.inventory)],
   settings: s.settings,
 });
 
@@ -142,6 +144,7 @@ export function guessIngredient(
   const n = normalizeName(name);
   const custom = n ? customNames.find((c) => normalizeName(c.name) === n) : undefined;
   if (custom) return { category: custom.category, storage: custom.storage };
+  if (name.includes(MEAL_KIT)) return { category: MEAL_KIT, storage: 'fridge' };
   const entry = findCatalogEntry(name);
   return entry ? { category: entry.category, storage: entry.storage } : null;
 }

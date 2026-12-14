@@ -15,7 +15,7 @@ import {
 import { useMemo, useState } from 'react';
 import { NeedActions } from './NeedActions';
 import { eulReul, formatDate, type ViewProps } from './types';
-import { ArrowLeftRight, CalendarClock, Flame, Heart, Leaf, Lightbulb, Plus, RefreshCw, Repeat, ShoppingBasket, ShoppingCart, Shuffle, Sparkles, X } from 'lucide-react';
+import { ArrowLeftRight, PackageOpen, CalendarClock, Flame, Heart, Leaf, Lightbulb, Plus, RefreshCw, Repeat, ShoppingBasket, ShoppingCart, Shuffle, Sparkles, X } from 'lucide-react';
 import { Ic, SLOT_ICON } from './icons';
 
 const SLOT_ORDER: MealSlot[] = ['아침', '점심', '저녁'];
@@ -322,6 +322,12 @@ function Meal({
               </span>
             )
           )}
+          {recipe.kind === '밀키트' && (
+            <span className="tag kit-tag">
+              <Ic as={PackageOpen} size={12} />
+              밀키트
+            </span>
+          )}
           {inNextWeek && (
             <span className="tag again">
               <Ic as={CalendarClock} size={12} />
@@ -352,6 +358,7 @@ function Meal({
             </span>
           )}
         </div>
+        {recipe.kind !== '밀키트' && (
         <p className="meta">
           {used.map((k, i) => (
             <span key={k}>
@@ -361,6 +368,7 @@ function Meal({
           ))}
           {meal.missing.length > 0 && <span className="missing"> · <Ic as={ShoppingCart} size={13} /> 사야 함: {meal.missing.join(', ')}</span>}
         </p>
+        )}
       </div>
       <div className="meal-actions">
       {canAgain ? (
