@@ -55,15 +55,16 @@ function scoreRecipe(
   pantry: Pantry,
   ctx: PlanContext,
   history: History,
+  relaxed = false,
 ): { score: number; missing: string[] } | null {
   const missing = missingFor(recipe.ingredients, pantry);
   const month = monthOf(date);
   const seasonal = isSeasonal(recipe, month);
 
-  // 제철이 아닌 메뉴(사계절 메뉴 포함)는 냉장고 재료만으로 만들 수 있어야 함
+  // 재료가 모자란 메뉴는 장보기를 허용할 때만, 부족한 재료가 적고
+  // 냉장고 재료를 하나 이상 쓰는 경우에만 넣는다 (재료가 적을 때 식단이 비지 않도록)
   if (missing.length > 0) {
-    if (!ctx.settings.allowShopping || !seasonal || missing.length > MAX_MISSING) return null;
-    // 재료가 하나도 없으면 냉장고 기반 계획이라 보기 어려움
+    if (!ctx.settings.allowShopping || missing.length > MAX_MISSING) return null;
     if (missing.length === recipe.ingredients.length) return null;
   }
   // 제철 메뉴인데 제철이 아닌 달이면 제외
@@ -72,8 +73,10 @@ function scoreRecipe(
   // 어제·오늘 이미 먹은 메뉴는 제외
   const today = history.byDate.get(date) ?? [];
   const yesterday = history.byDate.get(addDays(date, -1)) ?? [];
-  if (today.includes(recipe.id) || yesterday.includes(recipe.id)) return null;
+  if (today.includes(recipe.id)) return null;
+  if (!relaxed && yesterday.includes(recipe.id)) return null;
 
+  // 냉장고 재료만으로 만들 수 있는 메뉴를 가장 먼저, 그다음 제철 메뉴 순
   let score = missing.length === 0 ? 100 : 45 - 15 * missing.length;
 
   // 오래된 재료를 먼저 쓰도록
@@ -97,7 +100,7 @@ function scoreRecipe(
 
   // 한 주에 같은 메뉴는 최대 2번
   const times = history.count.get(recipe.id) ?? 0;
-  if (times >= 2) return null;
+  if (!relaxed && times >= 2) return null;
   score -= times * 45;
   const kinds = today
     .map((id) => recipeById(ctx.recipes, id)?.kind)
@@ -116,9 +119,14 @@ function pickMeal(
   history: History,
 ): PlannedMeal | null {
   let best: { recipe: Recipe; score: number; missing: string[] } | null = null;
-  for (const recipe of ctx.recipes) {
-    const r = scoreRecipe(recipe, date, slot, pantry, ctx, history);
-    if (r && (!best || r.score > best.score)) best = { recipe, ...r };
+  // 먼저 다양성 규칙(이틀 연속 금지, 주 2회)을 지켜서 고르고,
+  // 재료가 적어 후보가 없으면 규칙을 풀어 같은 메뉴라도 채운다
+  for (const relaxed of [false, true]) {
+    for (const recipe of ctx.recipes) {
+      const r = scoreRecipe(recipe, date, slot, pantry, ctx, history, relaxed);
+      if (r && (!best || r.score > best.score)) best = { recipe, ...r };
+    }
+    if (best) break;
   }
   if (!best) return null;
   return { slot, recipeId: best.recipe.id, missing: best.missing };
