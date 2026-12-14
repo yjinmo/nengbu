@@ -1,7 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#2F8F83"/>
-  <rect x="18" y="10" width="28" height="44" rx="5" fill="#F2F6F5"/>
-  <rect x="18" y="26" width="28" height="3" fill="#2F8F83"/>
-  <rect x="22" y="15" width="3" height="7" rx="1.5" fill="#4C6FB3"/>
-  <rect x="22" y="33" width="3" height="10" rx="1.5" fill="#2F8F83"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#2F8F83"/>
+<g transform="translate(-6 10)"><g id="art">
+  <!-- 그림자 -->
+  <ellipse cx="262" cy="428" rx="130" ry="14" fill="#1d2b2a" opacity="0.18"/>
+  <!-- 뒷다리 -->
+  <path d="M262 318 L300 372 L292 420" fill="none" stroke="#163f3a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 냉장고 (등에 업음, 앞으로 기울어짐) -->
+  <g transform="rotate(-14 318 236)">
+    <rect x="246" y="104" width="148" height="236" rx="22" fill="#F2F6F5"/>
+    <rect x="246" y="186" width="148" height="9" fill="#2F8F83"/>
+    <rect x="266" y="128" width="11" height="38" rx="5.5" fill="#4C6FB3"/>
+    <rect x="266" y="212" width="11" height="56" rx="5.5" fill="#2F8F83"/>
+    <rect x="262" y="338" width="22" height="12" rx="4" fill="#cfdcd9"/>
+    <rect x="356" y="338" width="22" height="12" rx="4" fill="#cfdcd9"/>
+  </g>
+  <!-- 몸통 -->
+  <path d="M206 212 L258 318" fill="none" stroke="#1d2b2a" stroke-width="44" stroke-linecap="round"/>
+  <!-- 멜빵 -->
+  <path d="M196 206 C230 196 262 196 286 214" fill="none" stroke="#E9A23B" stroke-width="14" stroke-linecap="round"/>
+  <!-- 앞다리 -->
+  <path d="M256 318 L214 366 L222 420" fill="none" stroke="#1d2b2a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 팔: 뒤로 뻗어 냉장고 바닥을 받침 -->
+  <path d="M214 232 L250 290 L292 318" fill="none" stroke="#1d2b2a" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 머리 -->
+  <circle cx="168" cy="172" r="38" fill="#1d2b2a"/>
+  <!-- 땀방울 -->
+  <path d="M120 128 C120 128 106 146 106 154 A14 14 0 0 0 134 154 C134 146 120 128 120 128 Z" fill="#9fd3f0"/>
+</g>
+</g>
 </svg>
