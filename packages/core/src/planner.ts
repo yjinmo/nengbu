@@ -1,0 +1,233 @@
+import { addDays, monthOf } from './dates';
+import { freshnessOf } from './freshness';
+import { buildPantry, missingFor, type Pantry } from './pantry';
+import { isSeasonal, recipeById } from './recipes';
+import type {
+  Ingredient,
+  ISODate,
+  MealSlot,
+  PlanDay,
+  PlannedMeal,
+  Recipe,
+  Settings,
+  WeeklyPlan,
+} from './types';
+
+export const PLAN_DAYS = 7;
+/** 재료를 사서 만드는 메뉴를 넣을 때 허용하는 최대 부족 재료 수 */
+export const MAX_MISSING = 2;
+
+export interface PlanContext {
+  inventory: Ingredient[];
+  recipes: Recipe[];
+  settings: Settings;
+}
+
+interface History {
+  /** 날짜별로 이미 고른 메뉴 */
+  byDate: Map<ISODate, string[]>;
+  count: Map<string, number>;
+}
+
+function newHistory(): History {
+  return { byDate: new Map(), count: new Map() };
+}
+
+function remember(h: History, date: ISODate, recipeId: string) {
+  h.byDate.set(date, [...(h.byDate.get(date) ?? []), recipeId]);
+  h.count.set(recipeId, (h.count.get(recipeId) ?? 0) + 1);
+}
+
+/** 같은 입력이면 같은 결과가 나오도록 하는 작은 해시 (0~1) */
+function jitter(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 1000) / 1000;
+}
+
+function scoreRecipe(
+  recipe: Recipe,
+  date: ISODate,
+  slot: MealSlot,
+  pantry: Pantry,
+  ctx: PlanContext,
+  history: History,
+): { score: number; missing: string[] } | null {
+  const missing = missingFor(recipe.ingredients, pantry);
+  const month = monthOf(date);
+  const seasonal = isSeasonal(recipe, month);
+
+  // 제철이 아닌 메뉴(사계절 메뉴 포함)는 냉장고 재료만으로 만들 수 있어야 함
+  if (missing.length > 0) {
+    if (!ctx.settings.allowShopping || !seasonal || missing.length > MAX_MISSING) return null;
+    // 재료가 하나도 없으면 냉장고 기반 계획이라 보기 어려움
+    if (missing.length === recipe.ingredients.length) return null;
+  }
+  // 제철 메뉴인데 제철이 아닌 달이면 제외
+  if (recipe.months && !seasonal) return null;
+
+  // 어제·오늘 이미 먹은 메뉴는 제외
+  const today = history.byDate.get(date) ?? [];
+  const yesterday = history.byDate.get(addDays(date, -1)) ?? [];
+  if (today.includes(recipe.id) || yesterday.includes(recipe.id)) return null;
+
+  let score = missing.length === 0 ? 100 : 45 - 15 * missing.length;
+
+  // 오래된 재료를 먼저 쓰도록
+  let urgency = 0;
+  const used = [...recipe.ingredients, ...(recipe.optional ?? [])];
+  for (const key of used) {
+    const items = pantry.get(key);
+    if (!items) continue;
+    const weight = recipe.ingredients.includes(key) ? 1 : 0.4;
+    const worst = Math.max(
+      ...items.map((i) => freshnessOf(i, date, ctx.settings.thresholds).ratio),
+    );
+    urgency += weight * Math.min(worst, 1.5);
+  }
+  score += urgency * 25;
+  // 있는 부재료를 많이 쓸수록 가산
+  score += (recipe.optional ?? []).filter((k) => pantry.has(k)).length * 3;
+
+  if (seasonal) score += 15;
+  if (recipe.slots && !recipe.slots.includes(slot)) score -= 35;
+
+  // 한 주에 같은 메뉴는 최대 2번
+  const times = history.count.get(recipe.id) ?? 0;
+  if (times >= 2) return null;
+  score -= times * 45;
+  const kinds = today
+    .map((id) => recipeById(ctx.recipes, id)?.kind)
+    .filter(Boolean);
+  if (kinds.includes(recipe.kind)) score -= 12;
+
+  score += jitter(`${recipe.id}|${date}|${slot}`) * 8;
+  return { score, missing };
+}
+
+function pickMeal(
+  date: ISODate,
+  slot: MealSlot,
+  pantry: Pantry,
+  ctx: PlanContext,
+  history: History,
+): PlannedMeal | null {
+  let best: { recipe: Recipe; score: number; missing: string[] } | null = null;
+  for (const recipe of ctx.recipes) {
+    const r = scoreRecipe(recipe, date, slot, pantry, ctx, history);
+    if (r && (!best || r.score > best.score)) best = { recipe, ...r };
+  }
+  if (!best) return null;
+  return { slot, recipeId: best.recipe.id, missing: best.missing };
+}
+
+function orderedSlots(ctx: PlanContext): MealSlot[] {
+  const order: MealSlot[] = ['아침', '점심', '저녁'];
+  return order.filter((s) => ctx.settings.slots.includes(s));
+}
+
+/** startDate 부터 7일치 식단을 새로 만든다 */
+export function generatePlan(ctx: PlanContext, startDate: ISODate): WeeklyPlan {
+  const pantry = buildPantry(ctx.inventory);
+  const history = newHistory();
+  const days: PlanDay[] = [];
+  for (let i = 0; i < PLAN_DAYS; i++) {
+    const date = addDays(startDate, i);
+    const meals: PlannedMeal[] = [];
+    for (const slot of orderedSlots(ctx)) {
+      const meal = pickMeal(date, slot, pantry, ctx, history);
+      if (meal) {
+        meals.push(meal);
+        remember(history, date, meal.recipeId);
+      }
+    }
+    days.push({ date, meals });
+  }
+  return { startDate, days };
+}
+
+/**
+ * fromDate 이후(당일 포함) 식단을 현재 냉장고에 맞게 다시 맞춘다.
+ * - fromDate 이전 날짜는 그대로 둔다.
+ * - 여전히 만들 수 있는 메뉴는 유지하고, 재료가 빠져 못 만들게 된 메뉴만 교체한다.
+ * - 끼니 설정이 바뀌어 비어 있는 끼니는 새로 채운다.
+ * - keepValid 가 false 면 fromDate 이후를 모두 새로 짠다 (재료 추가·설정 변경 시).
+ */
+export function replanFrom(
+  plan: WeeklyPlan,
+  ctx: PlanContext,
+  fromDate: ISODate,
+  { keepValid = true }: { keepValid?: boolean } = {},
+): WeeklyPlan {
+  const pantry = buildPantry(ctx.inventory);
+  const history = newHistory();
+  const slots = orderedSlots(ctx);
+
+  const days = plan.days.map((day) => {
+    if (day.date < fromDate) {
+      day.meals.forEach((m) => remember(history, day.date, m.recipeId));
+      return day;
+    }
+    const meals: PlannedMeal[] = [];
+    for (const slot of slots) {
+      const existing = day.meals.find((m) => m.slot === slot);
+      const recipe = existing && recipeById(ctx.recipes, existing.recipeId);
+      if (keepValid && existing && recipe) {
+        const missing = missingFor(recipe.ingredients, pantry);
+        // 원래 계획보다 부족한 재료가 늘지 않았으면 유지
+        const stillOk =
+          missing.every((k) => existing.missing.includes(k)) &&
+          (missing.length === 0 || ctx.settings.allowShopping);
+        if (stillOk) {
+          // 이번 변경으로 바뀐 메뉴만 표시하도록 이전 교체 표시는 지운다
+          const kept: PlannedMeal = { slot, recipeId: existing.recipeId, missing };
+          meals.push(kept);
+          remember(history, day.date, kept.recipeId);
+          continue;
+        }
+      }
+      const fresh = pickMeal(day.date, slot, pantry, ctx, history);
+      if (fresh) {
+        if (keepValid && existing) fresh.replacedFrom = existing.recipeId;
+        meals.push(fresh);
+        remember(history, day.date, fresh.recipeId);
+      }
+    }
+    return { date: day.date, meals };
+  });
+  return { ...plan, days };
+}
+
+/** 계획이 오늘을 포함하지 않으면 새 계획이 필요 */
+export function planCoversDate(plan: WeeklyPlan | null, date: ISODate): boolean {
+  if (!plan || plan.days.length === 0) return false;
+  return plan.days[0]!.date <= date && date <= plan.days[plan.days.length - 1]!.date;
+}
+
+/** 한 끼를 다른 메뉴로 바꾼다 (현재 메뉴는 후보에서 제외) */
+export function swapMeal(
+  plan: WeeklyPlan,
+  ctx: PlanContext,
+  date: ISODate,
+  slot: MealSlot,
+): WeeklyPlan {
+  const day = plan.days.find((d) => d.date === date);
+  const current = day?.meals.find((m) => m.slot === slot);
+  if (!day || !current) return plan;
+  const pantry = buildPantry(ctx.inventory);
+  const history = newHistory();
+  for (const d of plan.days)
+    for (const m of d.meals) if (!(d.date === date && m.slot === slot)) remember(history, d.date, m.recipeId);
+  const others = { ...ctx, recipes: ctx.recipes.filter((r) => r.id !== current.recipeId) };
+  const next = pickMeal(date, slot, pantry, others, history);
+  if (!next) return plan;
+  return {
+    ...plan,
+    days: plan.days.map((d) =>
+      d.date !== date ? d : { ...d, meals: d.meals.map((m) => (m.slot === slot ? next : m)) },
+    ),
+  };
+}

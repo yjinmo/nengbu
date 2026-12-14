@@ -1,0 +1,15 @@
+{
+  "name": "nengbu",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @nengbu/web",
+    "build": "npm run build -w @nengbu/web",
+    "test": "npm test -w @nengbu/core",
+    "typecheck": "npm run typecheck -w @nengbu/core && npm run typecheck -w @nengbu/web"
+  }
+}
