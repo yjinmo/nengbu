@@ -6,6 +6,7 @@ import { mergeShopping } from './shopping';
 import type {
   AppState,
   CustomName,
+  Favorite,
   Category,
   Ingredient,
   ISODate,
@@ -37,6 +38,7 @@ export function initialState(): AppState {
     shopping: [],
     nextWeek: [],
     customNames: [],
+    favorites: [],
   };
 }
 
@@ -57,6 +59,10 @@ export type Action =
   | { type: 'removeNextWeek'; recipeId: string }
   /** 재료 좋아요 켜기/끄기 (빼고 다시 넣어도 유지) */
   | { type: 'toggleLiked'; name: string }
+  /** 또 먹기 목록에 저장 (이미 있으면 횟수를 늘리고, 메모가 있으면 바꿈) */
+  | { type: 'saveFavorite'; recipeId: string; memo?: string }
+  | { type: 'updateFavoriteMemo'; recipeId: string; memo: string }
+  | { type: 'removeFavorite'; recipeId: string }
   /** 자동완성에 추가된 내 재료 이름 지우기 */
   | { type: 'removeCustomName'; name: string }
   /** 끼니 비우기 */
@@ -168,6 +174,26 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
         : [...state.settings.liked, key];
       return syncPlan({ ...state, settings: { ...state.settings, liked } }, env, 'rebuild');
     }
+
+    case 'saveFavorite': {
+      const memo = action.memo?.trim();
+      const cur = state.favorites.find((f) => f.recipeId === action.recipeId);
+      const fav: Favorite = cur
+        ? { ...cur, count: cur.count + 1, lastAt: env.today, memo: memo ? memo : cur.memo }
+        : { recipeId: action.recipeId, memo: memo ?? '', addedAt: env.today, lastAt: env.today, count: 1 };
+      return { ...state, favorites: [fav, ...state.favorites.filter((f) => f.recipeId !== action.recipeId)] };
+    }
+
+    case 'updateFavoriteMemo':
+      return {
+        ...state,
+        favorites: state.favorites.map((f) =>
+          f.recipeId === action.recipeId ? { ...f, memo: action.memo.trim() } : f,
+        ),
+      };
+
+    case 'removeFavorite':
+      return { ...state, favorites: state.favorites.filter((f) => f.recipeId !== action.recipeId) };
 
     case 'removeCustomName': {
       const n = normalizeName(action.name);
@@ -321,5 +347,6 @@ export function hydrate(raw: unknown): AppState {
     shopping: Array.isArray(r.shopping) ? r.shopping : [],
     nextWeek: Array.isArray(r.nextWeek) ? r.nextWeek : [],
     customNames: Array.isArray(r.customNames) ? r.customNames : [],
+    favorites: Array.isArray(r.favorites) ? r.favorites : [],
   };
 }

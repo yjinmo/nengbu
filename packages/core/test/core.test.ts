@@ -345,3 +345,17 @@ describe('좋아하는 재료', () => {
     expect(s.settings.liked).toEqual([]);
   });
 });
+
+describe('또 먹기 목록', () => {
+  it('메모와 함께 저장되고, 다시 고르면 횟수가 늘며 메모 수정·삭제가 된다', () => {
+    let s = withFridge([['돼지고기', '육류'], ['양파', '채소']]);
+    s = reduce(s, { type: 'saveFavorite', recipeId: 'jeyuk', memo: '  고추장 조금 덜  ' }, env(TODAY));
+    expect(s.favorites).toEqual([{ recipeId: 'jeyuk', memo: '고추장 조금 덜', addedAt: TODAY, lastAt: TODAY, count: 1 }]);
+    s = reduce(s, { type: 'saveFavorite', recipeId: 'jeyuk' }, env(addDays(TODAY, 3)));
+    expect(s.favorites[0]).toMatchObject({ memo: '고추장 조금 덜', count: 2, lastAt: addDays(TODAY, 3), addedAt: TODAY });
+    s = reduce(s, { type: 'updateFavoriteMemo', recipeId: 'jeyuk', memo: '양배추 듬뿍' }, env(TODAY));
+    expect(s.favorites[0]!.memo).toBe('양배추 듬뿍');
+    s = reduce(s, { type: 'removeFavorite', recipeId: 'jeyuk' }, env(TODAY));
+    expect(s.favorites).toEqual([]);
+  });
+});

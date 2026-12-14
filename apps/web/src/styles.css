@@ -541,3 +541,34 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .like.on { border: 1px solid #c2456e; background: #fbe4ec; color: #a8325a; }
 .tag.like-tag { background: #fbe4ec; color: #a8325a; }
 .chip.custom.liked { color: #a8325a; }
+
+/* 또 먹기 탭 */
+.favs { display: grid; gap: 10px; }
+.fav { gap: 8px; }
+.fav-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fav-head .link { font-size: 17px; }
+.fav-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.fav-tags:empty { display: none; }
+.memo {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--freezer-soft);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.memo.none { color: var(--muted); background: var(--bg); }
+.memo-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 14px;
+  resize: vertical;
+  background: #fff;
+}
+.memo-edit { display: grid; gap: 6px; }
+.row-end { display: flex; justify-content: flex-end; gap: 6px; }
+.fav-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mini.danger { background: var(--old); border-color: var(--old); color: #fff; }
+.tabs button { font-size: 13px; padding-left: 2px; padding-right: 2px; }

@@ -161,10 +161,11 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                         onOpen={() => showRecipe(m.recipeId)}
                         canAgain={day.date <= today}
                         inNextWeek={state.nextWeek.includes(m.recipeId)}
-                        onAgain={(thisWeek, nextWeek) => {
+                        memo={state.favorites.find((f) => f.recipeId === m.recipeId)?.memo ?? ''}
+                        onAgain={(thisWeek, nextWeek, memo) => {
                           const recipeName = recipeById(RECIPES, m.recipeId)?.name ?? '';
                           const msgs: string[] = [];
-                          let current = state;
+                          let current = dispatch({ type: 'saveFavorite', recipeId: m.recipeId, memo });
                           if (thisWeek) {
                             const before = countAgain(current.plan, m.recipeId);
                             current = dispatch({ type: 'againThisWeek', recipeId: m.recipeId });
@@ -182,7 +183,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                             if (!current.nextWeek.includes(m.recipeId)) dispatch({ type: 'againNextWeek', recipeId: m.recipeId });
                             msgs.push('다음 주 식단에도 넣을게요');
                           }
-                          notify(`${recipeName}: ${msgs.join(', ')}.`);
+                          notify(`${recipeName}: ${msgs.join(', ')}. 또 먹기 탭에 모아 뒀어요.`);
                         }}
                       />
                     ) : (
@@ -250,6 +251,7 @@ function Meal({
   onOpen,
   canAgain,
   inNextWeek,
+  memo,
   onAgain,
 }: {
   meal: PlannedMeal;
@@ -263,9 +265,11 @@ function Meal({
   onOpen: () => void;
   canAgain: boolean;
   inNextWeek: boolean;
-  onAgain: (thisWeek: boolean, nextWeek: boolean) => void;
+  memo: string;
+  onAgain: (thisWeek: boolean, nextWeek: boolean, memo: string) => void;
 }) {
   const [againOpen, setAgainOpen] = useState(false);
+  const [memoDraft, setMemoDraft] = useState(memo);
   const recipe = recipeById(RECIPES, meal.recipeId);
   if (!recipe) return null;
   const prev = meal.replacedFrom ? recipeById(RECIPES, meal.replacedFrom) : undefined;
@@ -306,7 +310,10 @@ function Meal({
         <button
           className="ghost again-btn"
           aria-expanded={againOpen}
-          onClick={() => setAgainOpen((v) => !v)}
+          onClick={() => {
+            setMemoDraft(memo);
+            setAgainOpen((v) => !v);
+          }}
         >
           또 먹기
         </button>
@@ -324,6 +331,13 @@ function Meal({
       {againOpen && (
         <div className="again-menu" role="group" aria-label="또 먹기">
           <span className="hint">맛있었다면 언제 또 먹을까요?</span>
+          <textarea
+            className="memo-input"
+            rows={2}
+            placeholder="메모 (예: 고추장 조금 덜, 양배추 듬뿍)"
+            value={memoDraft}
+            onChange={(e) => setMemoDraft(e.target.value)}
+          />
           {(
             [
               ['이번 주만', true, false],
@@ -335,7 +349,7 @@ function Meal({
               key={label}
               className="mini have"
               onClick={() => {
-                onAgain(thisWeek, nextWeek);
+                onAgain(thisWeek, nextWeek, memoDraft);
                 setAgainOpen(false);
               }}
             >

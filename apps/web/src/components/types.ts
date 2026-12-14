@@ -7,7 +7,7 @@ export interface ViewProps {
   today: string;
   dispatch: Dispatch;
   notify: (msg: string) => void;
-  goTo: (tab: 'fridge' | 'plan' | 'season' | 'settings') => void;
+  goTo: (tab: 'fridge' | 'plan' | 'again' | 'season' | 'settings') => void;
   showRecipe: (recipeId: string) => void;
 }
 
