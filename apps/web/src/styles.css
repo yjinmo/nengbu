@@ -951,3 +951,30 @@ button .ic, a .ic { margin-right: 4px; }
 /* 장바구니 체크 항목 한꺼번에 */
 .cart-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .cart-actions .primary { flex: 1 1 auto; }
+
+/* 어디서든 재료 넣기: 떠 있는 + 버튼 */
+.app { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+.fab {
+  position: fixed;
+  right: max(18px, calc(50% - 320px + 18px));
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--fridge);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(29, 43, 42, 0.28), 0 2px 4px rgba(29, 43, 42, 0.18);
+  z-index: 6;
+  cursor: pointer;
+}
+.fab .ic { margin: 0; }
+.fab:active { transform: scale(0.94); }
+.fab:focus-visible { outline: 3px solid var(--fridge-soft); outline-offset: 3px; }
+.toast { bottom: calc(166px + env(safe-area-inset-bottom)); z-index: 7; }
+.add-sheet { display: grid; gap: 12px; }
+.added-now { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fridge); background: var(--fridge-soft); padding: 8px 12px; border-radius: 10px; }
+.added-now .ic { margin: 0; flex: none; }
