@@ -8,6 +8,7 @@
   --fridge-soft: #dcefeb;
   --freezer: #4c6fb3;
   --freezer-soft: #e0e8f6;
+  --room: #8a6a3e;
   --soon: #b87a0c;
   --soon-soft: #fbefd6;
   --old: #b8352a;
@@ -122,6 +123,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 }
 .seg button.on.fridge { background: var(--fridge); color: #fff; }
 .seg button.on.freezer { background: var(--freezer); color: #fff; }
+.seg button.on.room { background: var(--room); color: #fff; }
 
 .empty {
   text-align: center;
@@ -146,6 +148,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 }
 .shelf.fridge h2 { background: var(--fridge); }
 .shelf.freezer h2 { background: var(--freezer); }
+.shelf.room h2 { background: var(--room); }
 .shelf h2 .count { color: rgba(255, 255, 255, 0.8); }
 .item {
   display: grid;
@@ -163,6 +166,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .bar i { display: block; height: 100%; border-radius: 3px; }
 .fridge .bar i { background: var(--fridge); }
 .freezer .bar i { background: var(--freezer); }
+.room .bar i { background: var(--room); }
 .item.soon .bar i { background: var(--soon); }
 .item.old .bar i { background: var(--old); }
 .item.soon .age span { color: var(--soon); font-weight: 600; }
@@ -278,8 +282,11 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .limits { width: 100%; border-collapse: collapse; font-size: 14px; }
 .limits th, .limits td { padding: 6px 4px; text-align: left; border-top: 1px solid var(--line); }
 .limits thead th { border-top: 0; color: var(--muted); font-weight: 500; font-size: 13px; }
-.limits thead th:nth-child(2) { color: var(--fridge); }
-.limits thead th:nth-child(3) { color: var(--freezer); }
+.limits thead th.fridge { color: var(--fridge); }
+.limits thead th.freezer { color: var(--freezer); }
+.limits thead th.room { color: var(--room); }
+.limits input { width: 52px; padding: 6px; }
+.limits td { white-space: nowrap; }
 .limits tbody th { font-weight: 500; }
 .limits input {
   width: 64px;

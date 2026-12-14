@@ -1,4 +1,4 @@
-import { CATEGORIES, MEAL_SLOTS, STORAGE_LABEL, type MealSlot } from '@nengbu/core';
+import { CATEGORIES, MEAL_SLOTS, STORAGE_LABEL, STORAGE_TYPES, type MealSlot, type StorageType } from '@nengbu/core';
 import type { ViewProps } from './types';
 
 export function SettingsView({ state, dispatch, notify }: ViewProps) {
@@ -11,7 +11,7 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
     dispatch({ type: 'updateSettings', patch: { slots } });
   };
 
-  const setLimit = (storage: 'fridge' | 'freezer', category: (typeof CATEGORIES)[number], v: string) => {
+  const setLimit = (storage: StorageType, category: (typeof CATEGORIES)[number], v: string) => {
     const n = Math.max(1, Math.min(999, Math.round(Number(v) || 1)));
     dispatch({
       type: 'updateSettings',
@@ -60,15 +60,18 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
           <thead>
             <tr>
               <th scope="col">종류</th>
-              <th scope="col">{STORAGE_LABEL.fridge}</th>
-              <th scope="col">{STORAGE_LABEL.freezer}</th>
+              {STORAGE_TYPES.map((s) => (
+                <th scope="col" key={s} className={s}>
+                  {STORAGE_LABEL[s]}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {CATEGORIES.map((c) => (
               <tr key={c}>
                 <th scope="row">{c}</th>
-                {(['fridge', 'freezer'] as const).map((s) => (
+                {STORAGE_TYPES.map((s) => (
                   <td key={s}>
                     <input
                       type="number"

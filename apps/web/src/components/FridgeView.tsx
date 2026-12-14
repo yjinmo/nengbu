@@ -6,6 +6,8 @@ import {
   freshnessOf,
   guessIngredient,
   STORAGE_LABEL,
+  STORAGE_PLACE,
+  STORAGE_TYPES,
   type Category,
   type Ingredient,
   type StorageType,
@@ -33,7 +35,7 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
     e.preventDefault();
     if (!name.trim()) return;
     dispatch({ type: 'addIngredient', name, category, storage });
-    notify(`${eulReul(name.trim())} ${STORAGE_LABEL[storage]}실에 넣었어요.`);
+    notify(`${eulReul(name.trim())} ${STORAGE_PLACE[storage]}에 넣었어요.`);
     setName('');
     setTouched(false);
   };
@@ -88,7 +90,7 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
           <div className="field">
             <span>보관</span>
             <div className="seg" role="radiogroup" aria-label="보관 방식">
-              {(['fridge', 'freezer'] as const).map((s) => (
+              {STORAGE_TYPES.map((s) => (
                 <button
                   type="button"
                   key={s}
@@ -118,7 +120,7 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
           <p className="hint">있는 재료를 넣으면 오늘부터 일주일 식단을 짜 드려요.</p>
         </div>
       ) : (
-        (['fridge', 'freezer'] as const).map((s) => (
+        STORAGE_TYPES.map((s) => (
           <Shelf key={s} storage={s} {...{ state, today }} onRemove={remove} />
         ))
       )}

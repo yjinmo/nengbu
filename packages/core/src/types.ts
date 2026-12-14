@@ -1,9 +1,19 @@
 /** 보관 방식 */
-export type StorageType = 'fridge' | 'freezer';
+export type StorageType = 'fridge' | 'freezer' | 'room';
+
+export const STORAGE_TYPES: StorageType[] = ['fridge', 'freezer', 'room'];
 
 export const STORAGE_LABEL: Record<StorageType, string> = {
   fridge: '냉장',
   freezer: '냉동',
+  room: '실온',
+};
+
+/** 문장 속 위치 이름: 냉장실 / 냉동실 / 실온 */
+export const STORAGE_PLACE: Record<StorageType, string> = {
+  fridge: '냉장실',
+  freezer: '냉동실',
+  room: '실온',
 };
 
 /** 재료 종류 */

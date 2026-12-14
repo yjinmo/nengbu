@@ -226,3 +226,23 @@ describe('사야 할 재료 분류', () => {
     expect(shoppingFromPlan(s.plan, RECIPES, TODAY).map((x) => x.name)).not.toContain('돼지고기');
   });
 });
+
+describe('실온 보관', () => {
+  it('실온 재료도 넣을 수 있고 기준 일수로 알림을 준다', () => {
+    const s = withFridge([['감자', '채소', 'room']]);
+    expect(s.inventory[0]!.storage).toBe('room');
+    const item = { ...s.inventory[0]!, addedAt: '2026-11-25' };
+    expect(freshnessOf(item, TODAY, s.settings.thresholds).status).toBe('old');
+  });
+  it('감자·양파·라면은 실온이 기본', async () => {
+    const { guessIngredient } = await import('../src');
+    expect(guessIngredient('감자')?.storage).toBe('room');
+    expect(guessIngredient('양파')?.storage).toBe('room');
+    expect(guessIngredient('라면')?.storage).toBe('room');
+  });
+  it('예전에 저장된 설정에도 실온 기준이 채워진다', async () => {
+    const { hydrate } = await import('../src');
+    const s = hydrate({ settings: { thresholds: { fridge: DEFAULT_THRESHOLDS.fridge, freezer: DEFAULT_THRESHOLDS.freezer } } });
+    expect(s.settings.thresholds.room.채소).toBe(14);
+  });
+});

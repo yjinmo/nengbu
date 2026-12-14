@@ -187,6 +187,7 @@ export function hydrate(raw: unknown): AppState {
   settings.thresholds = {
     fridge: { ...base.settings.thresholds.fridge, ...(r.settings?.thresholds?.fridge ?? {}) },
     freezer: { ...base.settings.thresholds.freezer, ...(r.settings?.thresholds?.freezer ?? {}) },
+    room: { ...base.settings.thresholds.room, ...(r.settings?.thresholds?.room ?? {}) },
   };
   return {
     version: 1,

@@ -27,6 +27,18 @@ export const DEFAULT_THRESHOLDS: FreshnessThresholds = {
     '곡류·면': 90,
     기타: 60,
   },
+  room: {
+    채소: 14,
+    과일: 5,
+    육류: 1,
+    해산물: 1,
+    '달걀·유제품': 7,
+    '두부·콩': 1,
+    '김치·반찬': 3,
+    가공식품: 90,
+    '곡류·면': 180,
+    기타: 14,
+  },
 };
 
 export type FreshnessStatus = 'ok' | 'soon' | 'old';
