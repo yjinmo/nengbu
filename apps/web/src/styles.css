@@ -679,9 +679,7 @@ button .ic, a .ic { margin-right: 4px; }
 
 /* 영역 구분: 상단 타이틀 띠 · 본문 · 하단 탭 바 */
 .top {
-  position: sticky;
-  top: 0;
-  z-index: 6;
+  position: relative;
   margin: 0 -16px 18px;
   padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
   align-items: center;
