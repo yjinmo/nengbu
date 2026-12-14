@@ -1,4 +1,4 @@
-import { findCatalogEntry } from './catalog';
+import { findCatalogEntry, normalizeName } from './catalog';
 import { DEFAULT_THRESHOLDS } from './freshness';
 import { generatePlan, planCoversDate, replanFrom, swapMeal, type PlanContext } from './planner';
 import { mergeShopping } from './shopping';
@@ -40,6 +40,8 @@ export type Action =
   | { type: 'toggleShopping'; id: string }
   | { type: 'removeShopping'; id: string }
   | { type: 'clearDoneShopping' }
+  /** 사야 함으로 나온 재료가 사실 집에 있을 때: 냉장고에 넣고 장보기 목록에서 뺀다 */
+  | { type: 'haveIngredient'; name: string; storage?: StorageType }
   /** 장본 재료를 냉장고에 넣기 */
   | { type: 'shoppingToFridge'; id: string; storage?: StorageType };
 
@@ -140,6 +142,22 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
 
     case 'clearDoneShopping':
       return { ...state, shopping: state.shopping.filter((i) => !i.done) };
+
+    case 'haveIngredient': {
+      const guess = guessIngredient(action.name);
+      const next = reduce(
+        state,
+        {
+          type: 'addIngredient',
+          name: action.name,
+          category: guess?.category ?? '기타',
+          storage: action.storage ?? guess?.storage ?? 'fridge',
+        },
+        env,
+      );
+      const n = normalizeName(action.name);
+      return { ...next, shopping: next.shopping.filter((i) => i.done || normalizeName(i.name) !== n) };
+    }
 
     case 'shoppingToFridge': {
       const item = state.shopping.find((i) => i.id === action.id);

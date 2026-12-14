@@ -66,7 +66,13 @@ export function App() {
       </main>
 
       {recipeId && (
-        <RecipeSheet recipeId={recipeId} inventory={state.inventory} onClose={() => setRecipeId(null)} />
+        <RecipeSheet
+          recipeId={recipeId}
+          state={state}
+          dispatch={dispatch as Dispatch}
+          notify={setToast}
+          onClose={() => setRecipeId(null)}
+        />
       )}
 
       {toast && (
