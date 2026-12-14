@@ -213,3 +213,16 @@ describe('레시피 데이터', () => {
     }
   });
 });
+
+describe('사야 할 재료 분류', () => {
+  it('이미 있음으로 고르면 냉장고에 들어가고 식단의 사야 함에서 빠진다', () => {
+    let s = withFridge([['김치', '김치·반찬']]);
+    const before = shoppingFromPlan(s.plan, RECIPES, TODAY).map((x) => x.name);
+    expect(before).toContain('돼지고기');
+    s = reduce(s, { type: 'addShopping', name: '돼지고기', forRecipes: ['김치찌개'] }, env(TODAY));
+    s = reduce(s, { type: 'haveIngredient', name: '돼지고기' }, env(TODAY));
+    expect(s.inventory.find((i) => i.name === '돼지고기')).toMatchObject({ category: '육류', storage: 'fridge', addedAt: TODAY });
+    expect(s.shopping).toHaveLength(0);
+    expect(shoppingFromPlan(s.plan, RECIPES, TODAY).map((x) => x.name)).not.toContain('돼지고기');
+  });
+});

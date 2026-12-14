@@ -1,4 +1,5 @@
 import { RECIPES, seasonalRecommendations, STORAGE_LABEL, guessIngredient } from '@nengbu/core';
+import { NeedActions } from './NeedActions';
 import { eulReul, type ViewProps } from './types';
 
 export function SeasonView({ state, dispatch, notify, month, showRecipe }: ViewProps & { month: number }) {
@@ -6,47 +7,14 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe }: ViewP
   const pending = state.shopping.filter((s) => !s.done);
   const done = state.shopping.filter((s) => s.done);
 
-  const addMissing = (names: string[], recipe: string) => {
-    names.forEach((name) => dispatch({ type: 'addShopping', name, forRecipes: [recipe] }));
-    notify(`${recipe} 재료 ${names.length}가지를 장보기에 담았어요.`);
-  };
-
   return (
     <div className="stack">
-      <section>
-        <h2>{month}월 제철 메뉴</h2>
-        <p className="hint">지금 맛있는 메뉴예요. 메뉴를 누르면 만드는 법과 유튜브 영상을 볼 수 있어요.</p>
-        <ul className="recs">
-          {recs.map(({ recipe, have, missing }) => (
-            <li key={recipe.id} className="rec">
-              <div>
-                <button className="link" onClick={() => showRecipe(recipe.id)}>
-                  {recipe.name}
-                </button>
-                <p className="meta">
-                  {have.length > 0 && <>있음: {have.join(', ')}</>}
-                  {have.length > 0 && missing.length > 0 && ' · '}
-                  {missing.length > 0 && <span className="missing">없음: {missing.join(', ')}</span>}
-                </p>
-              </div>
-              {missing.length === 0 ? (
-                <span className="tag ok">바로 만들 수 있어요</span>
-              ) : (
-                <button className="secondary" onClick={() => addMissing(missing, recipe.name)}>
-                  {missing.length}가지 담기
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section className="panel">
         <h2>
-          장보기 목록 <span className="count">{pending.length}</span>
+          장바구니 <span className="count">{pending.length}</span>
         </h2>
         {state.shopping.length === 0 ? (
-          <p className="hint">비어 있어요. 제철 메뉴나 식단에서 부족한 재료를 담아 보세요.</p>
+          <p className="hint">비어 있어요. 식단이나 제철 메뉴에서 사야 할 재료를 담아 보세요.</p>
         ) : (
           <ul className="shopping">
             {[...pending, ...done].map((s) => {
@@ -90,6 +58,38 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe }: ViewP
             체크한 항목 지우기
           </button>
         )}
+      </section>
+
+      <section>
+        <h2>{month}월 제철 메뉴</h2>
+        <p className="hint">지금 맛있는 메뉴예요. 메뉴를 누르면 만드는 법과 유튜브 영상을 볼 수 있어요.</p>
+        <ul className="recs">
+          {recs.map(({ recipe, have, missing }) => (
+            <li key={recipe.id} className="rec">
+              <div>
+                <button className="link" onClick={() => showRecipe(recipe.id)}>
+                  {recipe.name}
+                </button>
+                <p className="meta">
+                  {have.length > 0 && <>있음: {have.join(', ')}</>}
+                  {have.length === 0 && missing.length > 0 && <span className="missing">재료가 없어요</span>}
+                </p>
+              </div>
+              {missing.length === 0 ? (
+                <span className="tag ok">바로 만들 수 있어요</span>
+              ) : (
+                <ul className="need-list compact">
+                  {missing.map((name) => (
+                    <li key={name}>
+                      <strong>{name}</strong>
+                      <NeedActions name={name} forRecipes={[recipe.name]} {...{ state, dispatch, notify }} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

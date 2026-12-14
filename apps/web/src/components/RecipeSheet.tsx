@@ -1,13 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { buildPantry, recipeById, recipeDetail, RECIPES, type Ingredient } from '@nengbu/core';
+import { buildPantry, recipeById, recipeDetail, RECIPES, type AppState } from '@nengbu/core';
+import { NeedActions } from './NeedActions';
+import type { Dispatch } from './types';
 
 export function RecipeSheet({
   recipeId,
-  inventory,
+  state,
+  dispatch,
+  notify,
   onClose,
 }: {
   recipeId: string;
-  inventory: Ingredient[];
+  state: AppState;
+  dispatch: Dispatch;
+  notify: (msg: string) => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -18,7 +24,7 @@ export function RecipeSheet({
   const recipe = recipeById(RECIPES, recipeId);
   if (!recipe) return null;
   const detail = recipeDetail(recipe);
-  const pantry = buildPantry(inventory);
+  const pantry = buildPantry(state.inventory);
   const line = (k: string) => (
     <li key={k} className={pantry.has(k) ? 'have' : 'need'}>
       {k}
@@ -44,6 +50,18 @@ export function RecipeSheet({
 
         <h3>재료</h3>
         <ul className="ing">{recipe.ingredients.map(line)}</ul>
+        {recipe.ingredients.some((k) => !pantry.has(k)) && (
+          <ul className="need-list">
+            {recipe.ingredients
+              .filter((k) => !pantry.has(k))
+              .map((k) => (
+                <li key={k}>
+                  <strong>{k}</strong>
+                  <NeedActions name={k} forRecipes={[recipe.name]} {...{ state, dispatch, notify }} />
+                </li>
+              ))}
+          </ul>
+        )}
         {recipe.optional && recipe.optional.length > 0 && (
           <>
             <h3>있으면 좋은 재료</h3>

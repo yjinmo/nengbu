@@ -9,6 +9,7 @@ import {
   type PlannedMeal,
 } from '@nengbu/core';
 import { useMemo } from 'react';
+import { NeedActions } from './NeedActions';
 import { formatDate, type ViewProps } from './types';
 
 export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: ViewProps) {
@@ -38,7 +39,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
 
   const addAll = () => {
     toBuy.forEach((s) => dispatch({ type: 'addShopping', name: s.name, forRecipes: s.forRecipes }));
-    notify(`장보기 목록에 ${toBuy.length}가지를 담았어요.`);
+    notify(`장바구니에 ${toBuy.length}가지를 담았어요.`);
   };
 
   return (
@@ -62,14 +63,26 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
       </div>
 
       {toBuy.length > 0 && (
-        <div className="panel buy">
-          <p>
-            이번 주 식단을 모두 만들려면 <strong>{toBuy.map((s) => s.name).join(', ')}</strong> 사야 해요.
-          </p>
-          <button className="secondary" onClick={addAll}>
-            장보기에 담기
-          </button>
-        </div>
+        <section className="panel buy">
+          <div className="buy-head">
+            <h3>사야 할 재료 {toBuy.length}가지</h3>
+            <button className="secondary" onClick={addAll}>
+              모두 장바구니
+            </button>
+          </div>
+          <p className="hint">집에 이미 있는 재료는 "이미 있음"을 누르면 냉장고에 들어가요.</p>
+          <ul className="need-list">
+            {toBuy.map((s) => (
+              <li key={s.name}>
+                <div>
+                  <strong>{s.name}</strong>
+                  <span className="meta"> {s.forRecipes.join(', ')}</span>
+                </div>
+                <NeedActions name={s.name} forRecipes={s.forRecipes} {...{ state, dispatch, notify }} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <ol className="week">
