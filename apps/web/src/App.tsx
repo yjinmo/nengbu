@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { freshnessAlerts, monthOf, weekdayKo } from '@nengbu/core';
 import { useAppState, useToday } from './store';
+import { FavoritesView } from './components/FavoritesView';
 import { FridgeView } from './components/FridgeView';
 import { PlanView } from './components/PlanView';
 import { SeasonView } from './components/SeasonView';
@@ -8,11 +9,12 @@ import { SettingsView } from './components/SettingsView';
 import { RecipeSheet } from './components/RecipeSheet';
 import type { Dispatch } from './components/types';
 
-type Tab = 'fridge' | 'plan' | 'season' | 'settings';
+type Tab = 'fridge' | 'plan' | 'again' | 'season' | 'settings';
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'fridge', label: '냉장고' },
   { id: 'plan', label: '식단' },
+  { id: 'again', label: '또 먹기' },
   { id: 'season', label: '제철·장보기' },
   { id: 'settings', label: '설정' },
 ];
@@ -58,6 +60,8 @@ export function App() {
           <FridgeView {...props} />
         ) : tab === 'plan' ? (
           <PlanView {...props} />
+        ) : tab === 'again' ? (
+          <FavoritesView {...props} />
         ) : tab === 'season' ? (
           <SeasonView {...props} month={monthOf(today)} />
         ) : (

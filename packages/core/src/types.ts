@@ -126,6 +126,19 @@ export interface AppState {
   nextWeek: string[];
   /** 사용자가 직접 넣은, 재료 사전에 없는 이름 (자동완성에 추가) */
   customNames: CustomName[];
+  /** 또 먹기로 고른 메뉴 모음 (메모와 함께) */
+  favorites: Favorite[];
+}
+
+export interface Favorite {
+  recipeId: string;
+  memo: string;
+  /** 처음 또 먹기로 고른 날 */
+  addedAt: ISODate;
+  /** 마지막으로 또 먹기로 고른 날 */
+  lastAt: ISODate;
+  /** 또 먹기로 고른 횟수 */
+  count: number;
 }
 
 export interface CustomName {

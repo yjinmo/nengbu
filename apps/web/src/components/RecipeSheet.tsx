@@ -48,6 +48,9 @@ export function RecipeSheet({
           </button>
         </header>
 
+        {state.favorites.find((f) => f.recipeId === recipe.id)?.memo && (
+          <p className="memo">내 메모: {state.favorites.find((f) => f.recipeId === recipe.id)!.memo}</p>
+        )}
         <h3>재료</h3>
         <ul className="ing">{recipe.ingredients.map(line)}</ul>
         {recipe.ingredients.some((k) => !pantry.has(k)) && (
