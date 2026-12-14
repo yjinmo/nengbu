@@ -1,0 +1,77 @@
+import { useEffect, useRef } from 'react';
+import { buildPantry, recipeById, recipeDetail, RECIPES, type Ingredient } from '@nengbu/core';
+
+export function RecipeSheet({
+  recipeId,
+  inventory,
+  onClose,
+}: {
+  recipeId: string;
+  inventory: Ingredient[];
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  const recipe = recipeById(RECIPES, recipeId);
+  if (!recipe) return null;
+  const detail = recipeDetail(recipe);
+  const pantry = buildPantry(inventory);
+  const line = (k: string) => (
+    <li key={k} className={pantry.has(k) ? 'have' : 'need'}>
+      {k}
+      <span>{pantry.has(k) ? '있음' : '없음'}</span>
+    </li>
+  );
+
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current?.close()}
+      aria-labelledby="recipe-title"
+    >
+      <div className="sheet-body">
+        <header>
+          <h2 id="recipe-title">{recipe.name}</h2>
+          <button className="ghost icon" onClick={() => ref.current?.close()} aria-label="닫기">
+            ×
+          </button>
+        </header>
+
+        <h3>재료</h3>
+        <ul className="ing">{recipe.ingredients.map(line)}</ul>
+        {recipe.optional && recipe.optional.length > 0 && (
+          <>
+            <h3>있으면 좋은 재료</h3>
+            <ul className="ing">{recipe.optional.map(line)}</ul>
+          </>
+        )}
+        {recipe.seasonings && <p className="hint">양념: {recipe.seasonings.join(', ')}</p>}
+
+        {detail.steps.length > 0 && (
+          <>
+            <h3>만드는 법</h3>
+            <ol className="steps">
+              {detail.steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+          </>
+        )}
+
+        <div className="links">
+          <a className="primary" href={detail.youtubeUrl} target="_blank" rel="noreferrer">
+            유튜브에서 영상 보기
+          </a>
+          <a className="secondary" href={detail.source ?? detail.webUrl} target="_blank" rel="noreferrer">
+            {detail.source ? '참고한 레시피 보기' : '만개의레시피에서 보기'}
+          </a>
+        </div>
+      </div>
+    </dialog>
+  );
+}

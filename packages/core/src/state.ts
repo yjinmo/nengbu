@@ -1,0 +1,180 @@
+import { findCatalogEntry } from './catalog';
+import { DEFAULT_THRESHOLDS } from './freshness';
+import { generatePlan, planCoversDate, replanFrom, swapMeal, type PlanContext } from './planner';
+import { mergeShopping } from './shopping';
+import type {
+  AppState,
+  Category,
+  Ingredient,
+  ISODate,
+  MealSlot,
+  Recipe,
+  Settings,
+  StorageType,
+} from './types';
+
+const cloneThresholds = () =>
+  JSON.parse(JSON.stringify(DEFAULT_THRESHOLDS)) as typeof DEFAULT_THRESHOLDS;
+
+export function defaultSettings(): Settings {
+  return {
+    slots: ['아침', '점심', '저녁'],
+    thresholds: cloneThresholds(),
+    allowShopping: true,
+  };
+}
+
+export function initialState(): AppState {
+  return { version: 1, inventory: [], plan: null, settings: defaultSettings(), shopping: [] };
+}
+
+export type Action =
+  | { type: 'ensurePlan' }
+  | { type: 'addIngredient'; name: string; category: Category; storage: StorageType }
+  | { type: 'removeIngredient'; id: string }
+  | { type: 'regeneratePlan' }
+  | { type: 'swapMeal'; date: ISODate; slot: MealSlot }
+  | { type: 'updateSettings'; patch: Partial<Settings> }
+  | { type: 'resetThresholds' }
+  | { type: 'addShopping'; name: string; forRecipes: string[] }
+  | { type: 'toggleShopping'; id: string }
+  | { type: 'removeShopping'; id: string }
+  | { type: 'clearDoneShopping' }
+  /** 장본 재료를 냉장고에 넣기 */
+  | { type: 'shoppingToFridge'; id: string; storage?: StorageType };
+
+export interface ReduceEnv {
+  today: ISODate;
+  recipes: Recipe[];
+  makeId: () => string;
+}
+
+const ctxOf = (s: AppState, recipes: Recipe[]): PlanContext => ({
+  inventory: s.inventory,
+  recipes,
+  settings: s.settings,
+});
+
+/**
+ * 재료·설정이 바뀐 뒤 오늘 이후 계획을 맞춘다. 지난 날짜는 그대로 둔다.
+ * mode 'repair': 못 만들게 된 메뉴만 교체 (재료를 뺐을 때)
+ * mode 'rebuild': 오늘 이후를 새로 짠다 (재료를 넣었거나 설정을 바꿨을 때)
+ */
+function syncPlan(s: AppState, env: ReduceEnv, mode: 'repair' | 'rebuild'): AppState {
+  const ctx = ctxOf(s, env.recipes);
+  if (!planCoversDate(s.plan, env.today)) return { ...s, plan: generatePlan(ctx, env.today) };
+  return { ...s, plan: replanFrom(s.plan!, ctx, env.today, { keepValid: mode === 'repair' }) };
+}
+
+/** 이름만으로 재료 종류·보관 방식을 추측 (입력 폼 기본값) */
+export function guessIngredient(name: string): { category: Category; storage: StorageType } | null {
+  const entry = findCatalogEntry(name);
+  return entry ? { category: entry.category, storage: entry.storage } : null;
+}
+
+/**
+ * 앱 상태 변경. UI 와 무관한 순수 함수라 웹·모바일에서 그대로 쓴다.
+ * 재료를 빼면 오늘 이후 식단이 자동으로 바뀐다.
+ */
+export function reduce(state: AppState, action: Action, env: ReduceEnv): AppState {
+  switch (action.type) {
+    case 'ensurePlan':
+      return planCoversDate(state.plan, env.today)
+        ? state
+        : { ...state, plan: generatePlan(ctxOf(state, env.recipes), env.today) };
+
+    case 'addIngredient': {
+      const name = action.name.trim();
+      if (!name) return state;
+      const item: Ingredient = {
+        id: env.makeId(),
+        name,
+        category: action.category,
+        storage: action.storage,
+        addedAt: env.today,
+      };
+      return syncPlan({ ...state, inventory: [...state.inventory, item] }, env, 'rebuild');
+    }
+
+    case 'removeIngredient': {
+      if (!state.inventory.some((i) => i.id === action.id)) return state;
+      const inventory = state.inventory.filter((i) => i.id !== action.id);
+      return syncPlan({ ...state, inventory }, env, 'repair');
+    }
+
+    case 'regeneratePlan':
+      return syncPlan(state, env, 'rebuild');
+
+    case 'swapMeal':
+      return state.plan
+        ? { ...state, plan: swapMeal(state.plan, ctxOf(state, env.recipes), action.date, action.slot) }
+        : state;
+
+    case 'updateSettings': {
+      const next = { ...state, settings: { ...state.settings, ...action.patch } };
+      // 끼니·장보기 설정이 바뀔 때만 식단을 새로 짠다 (알림 기준만 바꾸면 그대로)
+      const affectsPlan = 'slots' in action.patch || 'allowShopping' in action.patch;
+      return affectsPlan ? syncPlan(next, env, 'rebuild') : next;
+    }
+
+    case 'resetThresholds':
+      return {
+        ...state,
+        settings: { ...state.settings, thresholds: cloneThresholds() },
+      };
+
+    case 'addShopping':
+      return {
+        ...state,
+        shopping: mergeShopping(state.shopping, action.name, action.forRecipes, env.makeId),
+      };
+
+    case 'toggleShopping':
+      return {
+        ...state,
+        shopping: state.shopping.map((i) => (i.id === action.id ? { ...i, done: !i.done } : i)),
+      };
+
+    case 'removeShopping':
+      return { ...state, shopping: state.shopping.filter((i) => i.id !== action.id) };
+
+    case 'clearDoneShopping':
+      return { ...state, shopping: state.shopping.filter((i) => !i.done) };
+
+    case 'shoppingToFridge': {
+      const item = state.shopping.find((i) => i.id === action.id);
+      if (!item) return state;
+      const guess = guessIngredient(item.name);
+      const next = reduce(
+        state,
+        {
+          type: 'addIngredient',
+          name: item.name,
+          category: guess?.category ?? '기타',
+          storage: action.storage ?? guess?.storage ?? 'fridge',
+        },
+        env,
+      );
+      return { ...next, shopping: next.shopping.filter((i) => i.id !== action.id) };
+    }
+  }
+}
+
+/** 저장된 데이터를 현재 형식으로 맞춘다 (빠진 설정은 기본값으로) */
+export function hydrate(raw: unknown): AppState {
+  const base = initialState();
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<AppState>;
+  const settings = { ...base.settings, ...(r.settings ?? {}) };
+  settings.thresholds = {
+    fridge: { ...base.settings.thresholds.fridge, ...(r.settings?.thresholds?.fridge ?? {}) },
+    freezer: { ...base.settings.thresholds.freezer, ...(r.settings?.thresholds?.freezer ?? {}) },
+  };
+  return {
+    version: 1,
+    inventory: Array.isArray(r.inventory) ? r.inventory : [],
+    plan: r.plan ?? null,
+    settings,
+    shopping: Array.isArray(r.shopping) ? r.shopping : [],
+  };
+}

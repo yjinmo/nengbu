@@ -1,0 +1,11 @@
+{
+  "name": "냉장고를 부탁해",
+  "short_name": "냉부",
+  "description": "냉장고 재료로 짜는 일주일 식단",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F2F6F5",
+  "theme_color": "#2F8F83",
+  "lang": "ko",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

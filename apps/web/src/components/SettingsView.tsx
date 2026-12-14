@@ -1,0 +1,100 @@
+import { CATEGORIES, MEAL_SLOTS, STORAGE_LABEL, type MealSlot } from '@nengbu/core';
+import type { ViewProps } from './types';
+
+export function SettingsView({ state, dispatch, notify }: ViewProps) {
+  const { settings } = state;
+
+  const toggleSlot = (slot: MealSlot) => {
+    const has = settings.slots.includes(slot);
+    if (has && settings.slots.length === 1) return;
+    const slots = has ? settings.slots.filter((s) => s !== slot) : [...settings.slots, slot];
+    dispatch({ type: 'updateSettings', patch: { slots } });
+  };
+
+  const setLimit = (storage: 'fridge' | 'freezer', category: (typeof CATEGORIES)[number], v: string) => {
+    const n = Math.max(1, Math.min(999, Math.round(Number(v) || 1)));
+    dispatch({
+      type: 'updateSettings',
+      patch: {
+        thresholds: { ...settings.thresholds, [storage]: { ...settings.thresholds[storage], [category]: n } },
+      },
+    });
+  };
+
+  return (
+    <div className="stack">
+      <section className="panel">
+        <h2>식단에 넣을 끼니</h2>
+        <div className="chips">
+          {MEAL_SLOTS.map((s) => (
+            <button
+              key={s}
+              className={`chip ${settings.slots.includes(s) ? 'on' : ''}`}
+              aria-pressed={settings.slots.includes(s)}
+              onClick={() => toggleSlot(s)}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel">
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={settings.allowShopping}
+            onChange={(e) => dispatch({ type: 'updateSettings', patch: { allowShopping: e.target.checked } })}
+          />
+          <span>
+            <strong>제철 메뉴는 재료를 사서라도 넣기</strong>
+            <span className="hint">끄면 냉장고에 있는 재료만으로 식단을 짜요. 부족한 재료는 2가지까지만 허용해요.</span>
+          </span>
+        </label>
+      </section>
+
+      <section className="panel">
+        <h2>오래된 재료 알림 기준</h2>
+        <p className="hint">넣은 날부터 이 일수가 지나면 오래됐다고 알려 드려요. 기준 며칠 전부터는 곧 오래된다고 표시해요.</p>
+        <table className="limits">
+          <thead>
+            <tr>
+              <th scope="col">종류</th>
+              <th scope="col">{STORAGE_LABEL.fridge}</th>
+              <th scope="col">{STORAGE_LABEL.freezer}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CATEGORIES.map((c) => (
+              <tr key={c}>
+                <th scope="row">{c}</th>
+                {(['fridge', 'freezer'] as const).map((s) => (
+                  <td key={s}>
+                    <input
+                      type="number"
+                      min={1}
+                      inputMode="numeric"
+                      aria-label={`${c} ${STORAGE_LABEL[s]} 기준 일수`}
+                      value={settings.thresholds[s][c]}
+                      onChange={(e) => setLimit(s, c, e.target.value)}
+                    />
+                    <span>일</span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button
+          className="secondary"
+          onClick={() => {
+            dispatch({ type: 'resetThresholds' });
+            notify('알림 기준을 기본값으로 되돌렸어요.');
+          }}
+        >
+          기본값으로 되돌리기
+        </button>
+      </section>
+    </div>
+  );
+}
