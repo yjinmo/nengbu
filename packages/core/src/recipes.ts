@@ -1,5 +1,6 @@
 import { RECIPE_SOURCES, RECIPE_STEPS } from './recipeSteps';
 import { MORE_RECIPES } from './recipesMore';
+import { EXTRA_RECIPES } from './recipesExtra';
 import { isKitRecipeId, kitRecipe, KIT_PREFIX } from './mealkit';
 import type { Recipe } from './types';
 
@@ -86,7 +87,7 @@ const BASE_RECIPES: Recipe[] = [
   { id: 'goguma-bap', name: '고구마밥', kind: '밥', ingredients: ['고구마'], seasonings: ['쌀'], months: [9, 10, 11, 12], slots: ['아침', '점심'], kid: true },
 ];
 
-export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES];
+export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES, ...EXTRA_RECIPES];
 
 export function recipeById(recipes: Recipe[], id: string): Recipe | undefined {
   // 밀키트 메뉴는 냉장고에서 빠진 뒤에도 이름을 보여 줄 수 있게 id 로 만든다

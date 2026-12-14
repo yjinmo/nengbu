@@ -419,3 +419,28 @@ describe('밀키트', () => {
     expect(recipeById(RECIPES, 'kit:감바스 밀키트')?.name).toBe('감바스 밀키트');
   });
 });
+
+describe('레시피 데이터', () => {
+  it('레시피 id가 겹치지 않고 모든 재료가 재료 사전에 있다', async () => {
+    const { CATALOG, recipeDetail } = await import('../src');
+    const ids = RECIPES.map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(RECIPES.map((r) => r.name)).size).toBe(RECIPES.length);
+    const keys = new Set(CATALOG.map((c) => c.key));
+    const unknown = RECIPES.flatMap((r) => [...r.ingredients, ...(r.optional ?? [])].filter((k) => !keys.has(k)).map((k) => `${r.name}:${k}`));
+    expect(unknown).toEqual([]);
+    expect(RECIPES.filter((r) => recipeDetail(r).steps.length === 0).map((r) => r.name)).toEqual([]);
+    expect(RECIPES.length).toBeGreaterThanOrEqual(180);
+    expect(RECIPES.filter((r) => r.kid).length).toBeGreaterThanOrEqual(70);
+  });
+
+  it('새 재료 이름도 알아본다', () => {
+    expect(findCatalogEntry('오징어채')?.key).toBe('진미채');
+    expect(findCatalogEntry('김가루')?.key).toBe('김');
+    expect(findCatalogEntry('김치')?.key).toBe('김치');
+    expect(findCatalogEntry('황태채')?.key).toBe('북어');
+    expect(findCatalogEntry('우동사리')?.key).toBe('우동면');
+    expect(findCatalogEntry('메추리알')?.key).toBe('메추리알');
+    expect(findCatalogEntry('계란')?.key).toBe('달걀');
+  });
+});

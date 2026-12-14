@@ -1,4 +1,5 @@
 import { MORE_STEPS } from './recipesMore';
+import { EXTRA_STEPS } from './recipesExtra';
 
 /**
  * 조리 순서 요약.
@@ -7,6 +8,7 @@ import { MORE_STEPS } from './recipesMore';
  */
 export const RECIPE_STEPS: Record<string, string[]> = {
   ...MORE_STEPS,
+  ...EXTRA_STEPS,
   'kimchi-jjigae': [
     '김치와 돼지고기를 3:1 정도로 준비하고 김치를 잘게 썬다.',
     '냄비에 돼지고기와 된장 조금, 쌀뜨물(또는 물)을 넣고 끓이며 거품을 걷는다.',
