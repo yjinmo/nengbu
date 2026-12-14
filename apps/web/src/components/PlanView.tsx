@@ -155,6 +155,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                         past={past}
                         have={(k) => pantry.has(k)}
                         priority={(k) => priorityKeys.has(k)}
+                        liked={settings.liked}
                         onSwap={() => dispatch({ type: 'swapMeal', date: day.date, slot })}
                         onClear={() => dispatch({ type: 'clearMeal', date: day.date, slot })}
                         onOpen={() => showRecipe(m.recipeId)}
@@ -243,6 +244,7 @@ function Meal({
   past,
   have,
   priority,
+  liked,
   onSwap,
   onClear,
   onOpen,
@@ -255,6 +257,7 @@ function Meal({
   past: boolean;
   have: (key: string) => boolean;
   priority: (key: string) => boolean;
+  liked: string[];
   onSwap: () => void;
   onClear: () => void;
   onOpen: () => void;
@@ -285,6 +288,7 @@ function Meal({
           {inNextWeek && <span className="tag again">다음 주에도</span>}
           {isSeasonal(recipe, monthOf(date)) && <span className="tag season">제철</span>}
           {used.some(priority) && <span className="tag prio-tag">우선 소진</span>}
+          {recipe.ingredients.some((k) => liked.includes(k)) && <span className="tag like-tag">♥</span>}
           {prev && <span className="tag changed">{prev.name} 대신</span>}
         </div>
         <p className="meta">

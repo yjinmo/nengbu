@@ -107,6 +107,13 @@ function scoreRecipe(
     if (items?.some((i) => isPriority(i, ctx.settings.thresholds))) priorityHits += recipe.ingredients.includes(key) ? 1 : 0.5;
   }
   score += priorityHits * Math.max(5, 50 - 12 * offset);
+
+  // 좋아하는 재료가 들어간 메뉴를 더 자주 (필수 재료 +35, 부재료 +10)
+  const liked = ctx.settings.liked ?? [];
+  if (liked.length) {
+    for (const key of recipe.ingredients) if (liked.includes(key)) score += 35;
+    for (const key of recipe.optional ?? []) if (liked.includes(key) && pantry.has(key)) score += 10;
+  }
   // 있는 부재료를 많이 쓸수록 가산
   score += (recipe.optional ?? []).filter((k) => pantry.has(k)).length * 3;
 

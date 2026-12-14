@@ -316,3 +316,32 @@ describe('내가 넣은 재료 이름 기억', () => {
     expect(s.customNames.map((c) => c.name)).toEqual(['훈제오리']);
   });
 });
+
+describe('좋아하는 재료', () => {
+  const fridge: Array<[string, Category, StorageType?]> = [
+    ['김치', '김치·반찬'], ['돼지고기', '육류', 'freezer'], ['달걀', '달걀·유제품'], ['대파', '채소'], ['양파', '채소'],
+    ['두부', '두부·콩', 'freezer'], ['감자', '채소', 'room'], ['애호박', '채소'], ['콩나물', '채소'], ['무', '채소'], ['어묵', '가공식품'],
+  ];
+  const countUsing = (s: AppState, key: string) =>
+    s.plan!.days.flatMap((d) => d.meals).filter((m) => RECIPES.find((r) => r.id === m.recipeId)!.ingredients.includes(key)).length;
+
+  it('좋아요를 누른 재료가 들어간 메뉴가 더 많아진다', () => {
+    let s = withFridge(fridge);
+    const before = countUsing(s, '애호박');
+    s = reduce(s, { type: 'toggleLiked', name: '애호박' }, env(TODAY));
+    expect(s.settings.liked).toEqual(['애호박']);
+    expect(countUsing(s, '애호박')).toBeGreaterThan(before);
+  });
+
+  it('세부 이름도 같은 재료로 보고, 빼고 다시 넣어도 유지된다', async () => {
+    const { isLiked } = await import('../src');
+    let s = withFridge([['돼지고기 목살', '육류']]);
+    s = reduce(s, { type: 'toggleLiked', name: '돼지고기 목살' }, env(TODAY));
+    expect(s.settings.liked).toEqual(['돼지고기']);
+    s = reduce(s, { type: 'removeIngredient', id: s.inventory[0]!.id }, env(TODAY));
+    s = reduce(s, { type: 'addIngredient', name: '삼겹살', category: '육류', storage: 'fridge' }, env(TODAY));
+    expect(isLiked('삼겹살', s.settings.liked)).toBe(true);
+    s = reduce(s, { type: 'toggleLiked', name: '삼겹살' }, env(TODAY));
+    expect(s.settings.liked).toEqual([]);
+  });
+});

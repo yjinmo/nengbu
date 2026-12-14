@@ -104,6 +104,8 @@ export interface Settings {
   allowShopping: boolean;
   /** 어린이가 있음: 매운 메뉴 제외, 아이 선호 메뉴 우선 */
   kids: boolean;
+  /** 좋아하는 재료 (재료 사전 키 또는 이름). 이 재료가 들어간 메뉴를 더 자주 넣는다 */
+  liked: string[];
 }
 
 export interface ShoppingItem {

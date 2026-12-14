@@ -64,6 +64,27 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
         </label>
       </section>
 
+      {settings.liked.length > 0 && (
+        <section className="panel">
+          <h2>좋아하는 재료</h2>
+          <p className="hint">이 재료가 들어간 메뉴를 식단에 더 자주 넣어요. 냉장고 화면의 ♡ 버튼으로 정해요.</p>
+          <ul className="chips wrap">
+            {settings.liked.map((k) => (
+              <li key={k} className="chip custom liked">
+                ♥ {k}
+                <button
+                  className="chip-x"
+                  aria-label={`${k} 좋아요 해제`}
+                  onClick={() => dispatch({ type: 'toggleLiked', name: k })}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {state.customNames.length > 0 && (
         <section className="panel">
           <h2>내가 추가한 재료 이름</h2>

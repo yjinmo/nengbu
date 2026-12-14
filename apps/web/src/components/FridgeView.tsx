@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   findCatalogEntry,
   freshnessOf,
+  isLiked,
   isPriority,
   guessIngredient,
   STORAGE_LABEL,
@@ -147,6 +148,11 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
             storage={s}
             {...{ state, today }}
             onRemove={remove}
+            onLike={(item) => {
+              const was = isLiked(item.name, state.settings.liked);
+              dispatch({ type: 'toggleLiked', name: item.name });
+              notify(was ? `${item.name} 좋아요를 해제했어요.` : `${eulReul(item.name)} 좋아하는 재료로 정했어요. 식단에 더 자주 넣을게요.`);
+            }}
             onPriority={(item, on) => {
               dispatch({ type: 'setPriority', id: item.id, priority: on });
               notify(on ? `${eulReul(item.name)} 우선 소진 재료로 정했어요. 앞쪽 날짜 식단에 먼저 넣어요.` : `${item.name}의 우선 소진을 해제했어요.`);
@@ -163,12 +169,14 @@ function Shelf({
   state,
   today,
   onRemove,
+  onLike,
   onPriority,
 }: {
   storage: StorageType;
   state: ViewProps['state'];
   today: string;
   onRemove: (i: Ingredient) => void;
+  onLike: (i: Ingredient) => void;
   onPriority: (i: Ingredient, on: boolean) => void;
 }) {
   const items = useMemo(
@@ -194,6 +202,14 @@ function Shelf({
           <li key={item.id} className={`item ${f.status}`}>
             <div className="item-main">
               <strong>{item.name}</strong>
+              <span className="item-tags">
+              <button
+                className={`like ${isLiked(item.name, state.settings.liked) ? 'on' : ''}`}
+                aria-pressed={isLiked(item.name, state.settings.liked)}
+                onClick={() => onLike(item)}
+              >
+                {isLiked(item.name, state.settings.liked) ? '♥ 좋아해요' : '♡ 좋아요'}
+              </button>
               <button
                 className={`prio ${prio ? 'on' : ''}`}
                 aria-pressed={prio}
@@ -202,6 +218,7 @@ function Shelf({
               >
                 {prio ? (item.priority === undefined ? '우선 소진 · 자동' : '우선 소진') : '우선 소진으로'}
               </button>
+              </span>
               <span className="meta">
                 {item.category}
                 {!findCatalogEntry(item.name) && ' · 식단에 아직 안 쓰는 재료'}
