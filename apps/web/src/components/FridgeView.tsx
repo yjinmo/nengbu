@@ -7,6 +7,7 @@ import {
   isLiked,
   isPriority,
   isKitItem,
+  kitLabel,
   guessIngredient,
   STORAGE_LABEL,
   STORAGE_PLACE,
@@ -16,7 +17,8 @@ import {
   type StorageType,
 } from '@nengbu/core';
 import { eulReul, formatDate, type ViewProps } from './types';
-import { CalendarPlus, Flame, Heart, Plus, Trash2 } from 'lucide-react';
+import { CalendarPlus, Camera, Flame, Heart, Plus, Trash2, X } from 'lucide-react';
+import { addKitPhotos } from '../kitPhotos';
 import { CATEGORY_ICON, Ic, STORAGE_ICON } from './icons';
 
 const ALL_NAMES = [...new Set(CATALOG.flatMap((c) => [c.key, ...(c.aliases ?? [])]))];
@@ -28,6 +30,7 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
   const [category, setCategory] = useState<CategoryFilter>('전체');
   const [storage, setStorage] = useState<StorageType>('fridge');
   const [storageTouched, setStorageTouched] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
 
   const guess = guessIngredient(name, state.customNames);
   /** 전체를 고르면 이름으로 종류를 자동으로 정한다 */
@@ -52,7 +55,16 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
     e.preventDefault();
     if (!name.trim()) return;
     dispatch({ type: 'addIngredient', name, category: finalCategory, storage });
-    notify(`${eulReul(name.trim())} ${STORAGE_PLACE[storage]}에 넣었어요.`);
+    const kitPhotos = finalCategory === '밀키트' ? photos : [];
+    if (kitPhotos.length > 0) {
+      const label = kitLabel(name);
+      addKitPhotos(label, kitPhotos)
+        .then((n) => notify(`${eulReul(label)} 조리법 사진 ${n}장과 함께 ${STORAGE_PLACE[storage]}에 넣었어요.`))
+        .catch(() => notify('사진을 저장하지 못했어요. 밀키트 상세 창에서 다시 올려 주세요.'));
+    } else {
+      notify(`${eulReul(name.trim())} ${STORAGE_PLACE[storage]}에 넣었어요.`);
+    }
+    setPhotos([]);
     setName('');
     setStorageTouched(false);
   };
@@ -129,13 +141,35 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
             ))}
           </div>
         </div>
+        {finalCategory === '밀키트' && (
+          <div className="field">
+            <span>조리법 사진 (선택)</span>
+            <label className="photo-pick">
+              <Ic as={Camera} size={18} />
+              {photos.length > 0 ? `사진 ${photos.length}장 골랐어요` : '포장 뒷면 조리법 찍어 올리기'}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  setPhotos([...photos, ...Array.from(e.target.files ?? [])]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {photos.length > 0 && (
+              <button type="button" className="mini photo-clear" onClick={() => setPhotos([])}>
+                <Ic as={X} size={14} />
+                사진 지우기
+              </button>
+            )}
+            <span className="hint kit-hint">밀키트 하나가 식단의 한 끼로 들어가요. 사진은 상세 창에서 조리법으로 보여요.</span>
+          </div>
+        )}
         <button className="primary" disabled={!name.trim()}>
           <Ic as={Plus} size={18} />
           넣기
         </button>
-        {finalCategory === '밀키트' && name.trim() && (
-          <p className="hint kit-hint">밀키트 하나가 식단의 한 끼로 들어가요.</p>
-        )}
         <p className="hint">
           <Ic as={CalendarPlus} size={14} /> 넣은 날짜({formatDate(today)})가 자동으로 기록돼요.</p>
       </form>
