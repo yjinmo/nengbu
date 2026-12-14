@@ -624,3 +624,38 @@ button .ic, a .ic { margin-right: 4px; }
 .pick { flex-wrap: wrap; justify-content: flex-end; }
 .tag.kit-tag { background: #efe6f7; color: #6b3fa0; }
 .kit-hint { color: #6b3fa0; }
+
+/* 밀키트 조리법 사진 */
+.photo-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  border: 1.5px dashed #b9a3d3;
+  border-radius: 12px;
+  background: #f7f2fb;
+  color: #6b3fa0;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.photo-pick .ic { margin: 0; }
+.field .photo-pick input, .photo-pick input { display: none; }
+.photo-clear { justify-self: start; }
+.kit-photos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.kit-photos li { display: grid; gap: 4px; }
+.kit-photo { border: 0; padding: 0; background: none; cursor: zoom-in; border-radius: 12px; overflow: hidden; }
+.kit-photo img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+.photo-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 16, 15, 0.92);
+  overflow: auto;
+  touch-action: pinch-zoom pan-x pan-y;
+  display: grid;
+  place-items: center;
+}
+.photo-zoom img { max-width: 100%; height: auto; }
+.photo-zoom .ghost { position: fixed; top: 12px; right: 12px; color: #fff; background: rgba(0, 0, 0, 0.4); }

@@ -110,9 +110,7 @@ export interface RecipeDetail {
 export function recipeDetail(recipe: Recipe): RecipeDetail {
   const q = encodeURIComponent(`${recipe.name} 레시피`);
   return {
-    steps:
-      RECIPE_STEPS[recipe.id] ??
-      (recipe.kind === '밀키트' ? ['밀키트 포장에 적힌 조리법대로 만들어요.', '냉장고에 있는 채소나 달걀을 곁들이면 더 푸짐해요.'] : []),
+    steps: RECIPE_STEPS[recipe.id] ?? [],
     source: RECIPE_SOURCES[recipe.id],
     youtubeUrl: `https://www.youtube.com/results?search_query=${q}`,
     webUrl: `https://www.10000recipe.com/recipe/list.html?q=${encodeURIComponent(recipe.name)}`,

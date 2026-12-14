@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { buildPantry, recipeById, recipeDetail, RECIPES, type AppState } from '@nengbu/core';
 import { NeedActions } from './NeedActions';
-import { Baby, CirclePlay, CirclePlus, CookingPot, Droplet, ExternalLink, NotebookPen, ShoppingBasket, X } from 'lucide-react';
+import { Camera, ImagePlus, Trash2, Baby, CirclePlay, CirclePlus, CookingPot, Droplet, ExternalLink, NotebookPen, ShoppingBasket, X } from 'lucide-react';
 import { Ic } from './icons';
 import type { Dispatch } from './types';
+import { useKitPhotos } from '../kitPhotos';
 
 export function RecipeSheet({
   recipeId,
@@ -24,6 +25,8 @@ export function RecipeSheet({
     if (d && !d.open) d.showModal();
   }, []);
   const recipe = recipeById(RECIPES, recipeId);
+  const isKit = recipe?.kind === '밀키트';
+  const kit = useKitPhotos(isKit ? recipe!.name : null);
   if (!recipe) return null;
   const detail = recipeDetail(recipe);
   const pantry = buildPantry(state.inventory);
@@ -86,7 +89,9 @@ export function RecipeSheet({
             <Ic as={Baby} size={15} /> 매운 메뉴예요. 아이 몫은 고춧가루·고추장을 넣기 전에 덜어 두세요.</p>
         )}
 
-        {detail.steps.length > 0 && (
+        {isKit && <KitRecipe {...kit} notify={notify} />}
+
+        {!isKit && detail.steps.length > 0 && (
           <>
             <h3 className="icon-head">
               <Ic as={CookingPot} size={17} />
@@ -100,6 +105,7 @@ export function RecipeSheet({
           </>
         )}
 
+        {!isKit && (
         <div className="links">
           <a className="primary" href={detail.youtubeUrl} target="_blank" rel="noreferrer">
             <Ic as={CirclePlay} size={18} />
@@ -110,7 +116,89 @@ export function RecipeSheet({
             {detail.source ? '참고한 레시피 보기' : '만개의레시피에서 보기'}
           </a>
         </div>
+        )}
       </div>
     </dialog>
+  );
+}
+
+/** 밀키트 조리법: 등록한 사진을 보여 주고, 여기서 더 올리거나 지울 수 있다 */
+function KitRecipe({
+  photos,
+  add,
+  remove,
+  notify,
+}: ReturnType<typeof useKitPhotos> & { notify: (msg: string) => void }) {
+  const [zoom, setZoom] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  return (
+    <>
+      <h3 className="icon-head">
+        <Ic as={CookingPot} size={17} />
+        조리법 사진
+      </h3>
+      {photos.length === 0 ? (
+        <p className="hint">아직 조리법 사진이 없어요. 밀키트 포장 뒷면의 조리법을 찍어 올려 두면 여기서 볼 수 있어요.</p>
+      ) : (
+        <ul className="kit-photos">
+          {photos.map((p, i) => (
+            <li key={p.id}>
+              <button className="kit-photo" onClick={() => setZoom(p.url)} aria-label={`조리법 사진 ${i + 1} 크게 보기`}>
+                <img src={p.url} alt={`조리법 사진 ${i + 1}`} />
+              </button>
+              {confirm === p.id ? (
+                <span className="row-end">
+                  <button className="mini" onClick={() => setConfirm(null)}>
+                    취소
+                  </button>
+                  <button
+                    className="mini danger"
+                    onClick={() => {
+                      remove(p.id).then(() => notify('조리법 사진을 지웠어요.'));
+                      setConfirm(null);
+                    }}
+                  >
+                    <Ic as={Trash2} size={14} />
+                    정말 지우기
+                  </button>
+                </span>
+              ) : (
+                <span className="row-end">
+                  <button className="mini" onClick={() => setConfirm(p.id)}>
+                    <Ic as={Trash2} size={14} />
+                    사진 지우기
+                  </button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <label className="photo-pick">
+        <Ic as={photos.length ? ImagePlus : Camera} size={18} />
+        {photos.length ? '사진 더 올리기' : '조리법 사진 올리기'}
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = '';
+            if (files.length)
+              add(files)
+                .then((n) => notify(`조리법 사진 ${n}장을 올렸어요.`))
+                .catch(() => notify('사진을 저장하지 못했어요. 다시 시도해 주세요.'));
+          }}
+        />
+      </label>
+      {zoom && (
+        <div className="photo-zoom" role="dialog" aria-label="조리법 사진" onClick={() => setZoom(null)}>
+          <img src={zoom} alt="조리법 사진 크게 보기" />
+          <button className="ghost icon" aria-label="닫기">
+            <Ic as={X} size={22} style={{ margin: 0 }} />
+          </button>
+        </div>
+      )}
+    </>
   );
 }
