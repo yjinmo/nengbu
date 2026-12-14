@@ -69,6 +69,9 @@ export function RecipeSheet({
           </>
         )}
         {recipe.seasonings && <p className="hint">양념: {recipe.seasonings.join(', ')}</p>}
+        {recipe.spicy && state.settings.kids && (
+          <p className="kid-note">매운 메뉴예요. 아이 몫은 고춧가루·고추장을 넣기 전에 덜어 두세요.</p>
+        )}
 
         {detail.steps.length > 0 && (
           <>

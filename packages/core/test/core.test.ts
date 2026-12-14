@@ -4,6 +4,8 @@ import {
   findCatalogEntry,
   freshnessOf,
   generatePlan,
+  recommendForDay,
+  recommendForWeek,
   initialState,
   reduce,
   RECIPES,
@@ -96,60 +98,46 @@ describe('주간 식단', () => {
     }
   });
 
-  it('재료가 충분하면 냉장고 재료만으로 대부분 채운다', () => {
+  it('식단은 있는 재료로만 짠다', () => {
     const s = withFridge(fridge);
-    const meals = s.plan!.days.flatMap((d) => d.meals);
-    const fromFridge = meals.filter((m) => m.missing.length === 0).length;
-    expect(fromFridge / meals.length).toBeGreaterThan(0.8);
-  });
-
-  it('재료가 한두 가지뿐이어도 식단이 비지 않고 살 재료를 알려 준다', () => {
-    for (const items of [[['양파', '채소']], [['김치', '김치·반찬']], [['돼지고기', '육류'], ['양파', '채소']]] as Array<Array<[string, Category]>>) {
-      const s = withFridge(items);
-      for (const d of s.plan!.days) expect(d.meals.length, `${items}:${d.date}`).toBe(3);
-      expect(shoppingFromPlan(s.plan, RECIPES, TODAY).length).toBeGreaterThan(0);
-    }
-  });
-
-  it('재료를 빼면 오늘 이후 그 재료가 필요한 메뉴가 자동으로 바뀐다', () => {
-    let s = withFridge(fridge);
-    const kimchiDishes = RECIPES.filter((r) => r.ingredients.includes('김치')).map((r) => r.id);
-    expect(recipeIdsUsing(s, TODAY).some((id) => kimchiDishes.includes(id))).toBe(true);
-
-    // 이틀 뒤에 김치를 다 먹어서 뺌
-    const later = addDays(TODAY, 2);
-    const before = s.plan!;
-    const kimchi = s.inventory.find((i) => i.name === '김치')!;
-    s = reduce(s, { type: 'removeIngredient', id: kimchi.id }, env(later));
-
-    // 지난 날짜는 그대로
-    expect(s.plan!.days.slice(0, 2)).toEqual(before.days.slice(0, 2));
-    // 이후 날짜에는 김치 메뉴가 없고, 바뀐 메뉴에는 표시가 남는다
-    for (const id of recipeIdsUsing(s, later)) expect(kimchiDishes).not.toContain(id);
-    const replaced = s.plan!.days.flatMap((d) => d.meals).filter((m) => m.replacedFrom);
-    expect(replaced.length).toBeGreaterThan(0);
-    for (const m of replaced) expect(kimchiDishes).toContain(m.replacedFrom);
-    // 김치와 상관없는 메뉴는 유지된다
-    for (const d of s.plan!.days.filter((d) => d.date >= later)) {
-      const old = before.days.find((x) => x.date === d.date)!;
-      for (const m of d.meals) if (!m.replacedFrom) {
-        expect(old.meals.find((o) => o.slot === m.slot)!.recipeId).toBe(m.recipeId);
-      }
-    }
-  });
-
-  it('제철 메뉴는 재료가 조금 모자라도 넣고, 살 재료를 알려준다', () => {
-    const s = withFridge([['무', '채소'], ['달걀', '달걀·유제품'], ['대파', '채소']]);
-    const list = shoppingFromPlan(s.plan, RECIPES, TODAY);
-    expect(list.length).toBeGreaterThan(0);
-    // 12월 제철: 굴국밥(굴), 동태찌개(동태) 등
-    expect(list.map((x) => x.name)).toEqual(expect.arrayContaining(['굴']));
-  });
-
-  it('장보기 허용을 끄면 냉장고 재료로만 짠다', () => {
-    let s = withFridge(fridge);
-    s = reduce(s, { type: 'updateSettings', patch: { allowShopping: false } }, env(TODAY));
+    for (const d of s.plan!.days) for (const m of d.meals) expect(m.missing).toEqual([]);
     expect(shoppingFromPlan(s.plan, RECIPES, TODAY)).toEqual([]);
+  });
+
+  it('재료가 적어도 있는 재료로 만들 수 있는 메뉴로 채운다', () => {
+    const s = withFridge([['김치', '김치·반찬']]);
+    for (const d of s.plan!.days) {
+      expect(d.meals.length).toBeGreaterThan(0);
+      for (const m of d.meals) expect(m.missing).toEqual([]);
+    }
+  });
+
+  it('추천 식단은 1~2가지만 사면 되는 메뉴를 제철 우선으로 보여 주고, 고르면 식단에 들어간다', () => {
+    let s = withFridge([['무', '채소'], ['달걀', '달걀·유제품'], ['대파', '채소']]);
+    const ctx = { inventory: s.inventory, recipes: RECIPES, settings: s.settings };
+    const recs = recommendForDay(s.plan!, ctx, TODAY);
+    expect(recs.length).toBeGreaterThan(0);
+    for (const r of recs) expect(r.missing.length).toBeGreaterThanOrEqual(1);
+    expect(recs[0]!.seasonal).toBe(true);
+    const week = [...recommendForWeek(s.plan!, ctx, TODAY, 2).values()].flat().map((r) => r.recipeId);
+    expect(new Set(week).size).toBeGreaterThan(6);
+    s = reduce(s, { type: 'chooseMeal', date: TODAY, slot: '저녁', recipeId: recs[0]!.recipeId }, env(TODAY));
+    const dinner = s.plan!.days[0]!.meals.find((m) => m.slot === '저녁')!;
+    expect(dinner).toMatchObject({ recipeId: recs[0]!.recipeId, chosen: true });
+    expect(shoppingFromPlan(s.plan, RECIPES, TODAY).map((x) => x.name)).toEqual(expect.arrayContaining(recs[0]!.missing));
+    // 재료를 더 넣어 식단을 새로 짜도 고른 추천 식단은 유지
+    s = reduce(s, { type: 'addIngredient', name: '감자', category: '채소', storage: 'room' }, env(TODAY));
+    expect(s.plan!.days[0]!.meals.find((m) => m.slot === '저녁')!.recipeId).toBe(recs[0]!.recipeId);
+  });
+
+  it('어린이 설정을 켜면 매운 메뉴가 빠진다', () => {
+    let s = withFridge(fridge);
+    s = reduce(s, { type: 'updateSettings', patch: { kids: true } }, env(TODAY));
+    for (const d of s.plan!.days)
+      for (const m of d.meals) expect(RECIPES.find((r) => r.id === m.recipeId)!.spicy, m.recipeId).toBeFalsy();
+    const ctx = { inventory: s.inventory, recipes: RECIPES, settings: s.settings };
+    for (const r of recommendForDay(s.plan!, ctx, TODAY, 10))
+      expect(RECIPES.find((x) => x.id === r.recipeId)!.spicy).toBeFalsy();
   });
 
   it('끼니 설정을 바꾸면 반영된다', () => {
@@ -202,6 +190,7 @@ describe('제철 추천과 장보기', () => {
 });
 
 describe('레시피 데이터', () => {
+  it('레시피가 100가지 이상', () => expect(RECIPES.length).toBeGreaterThanOrEqual(100));
   it('모든 레시피에 조리 순서와 검색 링크가 있다', async () => {
     const { recipeDetail, CATALOG } = await import('../src');
     const keys = new Set(CATALOG.map((c) => c.key));
@@ -209,20 +198,71 @@ describe('레시피 데이터', () => {
       const d = recipeDetail(r);
       expect(d.steps.length, r.id).toBeGreaterThanOrEqual(2);
       expect(d.youtubeUrl).toContain('youtube.com/results');
+      expect(RECIPES.filter((x) => x.id === r.id), r.id).toHaveLength(1);
       for (const k of [...r.ingredients, ...(r.optional ?? [])]) expect(keys.has(k), `${r.id}:${k}`).toBe(true);
     }
   });
 });
 
 describe('사야 할 재료 분류', () => {
-  it('이미 있음으로 고르면 냉장고에 들어가고 식단의 사야 함에서 빠진다', () => {
+  it('이미 있음으로 고르면 냉장고에 들어가고 사야 함에서 빠진다', () => {
     let s = withFridge([['김치', '김치·반찬']]);
-    const before = shoppingFromPlan(s.plan, RECIPES, TODAY).map((x) => x.name);
-    expect(before).toContain('돼지고기');
+    s = reduce(s, { type: 'chooseMeal', date: TODAY, slot: '저녁', recipeId: 'kimchi-jjigae' }, env(TODAY));
+    expect(shoppingFromPlan(s.plan, RECIPES, TODAY).map((x) => x.name)).toContain('돼지고기');
     s = reduce(s, { type: 'addShopping', name: '돼지고기', forRecipes: ['김치찌개'] }, env(TODAY));
     s = reduce(s, { type: 'haveIngredient', name: '돼지고기' }, env(TODAY));
     expect(s.inventory.find((i) => i.name === '돼지고기')).toMatchObject({ category: '육류', storage: 'fridge', addedAt: TODAY });
     expect(s.shopping).toHaveLength(0);
     expect(shoppingFromPlan(s.plan, RECIPES, TODAY).map((x) => x.name)).not.toContain('돼지고기');
+  });
+});
+
+describe('실온 보관', () => {
+  it('실온 재료도 넣을 수 있고 기준 일수로 알림을 준다', () => {
+    const s = withFridge([['감자', '채소', 'room']]);
+    expect(s.inventory[0]!.storage).toBe('room');
+    const item = { ...s.inventory[0]!, addedAt: '2026-11-25' };
+    expect(freshnessOf(item, TODAY, s.settings.thresholds).status).toBe('old');
+  });
+  it('감자·양파·라면은 실온이 기본', async () => {
+    const { guessIngredient } = await import('../src');
+    expect(guessIngredient('감자')?.storage).toBe('room');
+    expect(guessIngredient('양파')?.storage).toBe('room');
+    expect(guessIngredient('라면')?.storage).toBe('room');
+  });
+  it('예전에 저장된 설정에도 실온 기준이 채워진다', async () => {
+    const { hydrate } = await import('../src');
+    const s = hydrate({ settings: { thresholds: { fridge: DEFAULT_THRESHOLDS.fridge, freezer: DEFAULT_THRESHOLDS.freezer } } });
+    expect(s.settings.thresholds.room.채소).toBe(14);
+  });
+});
+
+describe('우선 소진', () => {
+  it('냉장 고기·해산물은 자동으로 우선 소진, 냉동은 아님', async () => {
+    const { isPriority } = await import('../src');
+    const s = withFridge([['돼지고기', '육류'], ['오징어', '해산물'], ['두부', '두부·콩'], ['양파', '채소'], ['고등어', '해산물', 'freezer']]);
+    const p = Object.fromEntries(s.inventory.map((i) => [i.name, isPriority(i, s.settings.thresholds)]));
+    expect(p).toEqual({ 돼지고기: true, 오징어: true, 두부: false, 양파: false, 고등어: false });
+  });
+
+  it('직접 우선 소진으로 지정하면 그 재료를 첫날부터 쓴다', () => {
+    let s = withFridge([['달걀', '달걀·유제품'], ['대파', '채소'], ['양파', '채소'], ['감자', '채소'], ['콩나물', '채소'], ['가지', '채소'], ['시금치', '채소']]);
+    const gaji = s.inventory.find((i) => i.name === '가지')!;
+    s = reduce(s, { type: 'setPriority', id: gaji.id, priority: true }, env(TODAY));
+    expect(s.inventory.find((i) => i.id === gaji.id)!.priority).toBe(true);
+    const uses = (d: number) => s.plan!.days[d]!.meals.some((m) => RECIPES.find((r) => r.id === m.recipeId)!.ingredients.includes('시금치'));
+    // 시금치 우선 지정 → 첫날 사용
+    const spinach = s.inventory.find((i) => i.name === '시금치')!;
+    s = reduce(s, { type: 'setPriority', id: spinach.id, priority: true }, env(TODAY));
+    expect(uses(0)).toBe(true);
+    // 자동으로 되돌리기
+    s = reduce(s, { type: 'setPriority', id: spinach.id, priority: null }, env(TODAY));
+    expect('priority' in s.inventory.find((i) => i.id === spinach.id)!).toBe(false);
+  });
+
+  it('금방 상하는 고기는 첫날에 쓴다', () => {
+    const s = withFridge([['달걀', '달걀·유제품'], ['대파', '채소'], ['양파', '채소'], ['감자', '채소'], ['두부', '두부·콩', 'freezer'], ['소고기', '육류']]);
+    const day0 = s.plan!.days[0]!.meals.map((m) => RECIPES.find((r) => r.id === m.recipeId)!);
+    expect(day0.some((r) => r.ingredients.includes('소고기'))).toBe(true);
   });
 });

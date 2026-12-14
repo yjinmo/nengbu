@@ -4,8 +4,11 @@ import {
   CATEGORIES,
   findCatalogEntry,
   freshnessOf,
+  isPriority,
   guessIngredient,
   STORAGE_LABEL,
+  STORAGE_PLACE,
+  STORAGE_TYPES,
   type Category,
   type Ingredient,
   type StorageType,
@@ -14,29 +17,42 @@ import { eulReul, formatDate, type ViewProps } from './types';
 
 const ALL_NAMES = [...new Set(CATALOG.flatMap((c) => [c.key, ...(c.aliases ?? [])]))];
 
+type CategoryFilter = Category | '전체';
+
 export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<Category>('채소');
+  const [category, setCategory] = useState<CategoryFilter>('전체');
   const [storage, setStorage] = useState<StorageType>('fridge');
-  const [touched, setTouched] = useState(false);
+  const [storageTouched, setStorageTouched] = useState(false);
+
+  const guess = guessIngredient(name);
+  /** 전체를 고르면 이름으로 종류를 자동으로 정한다 */
+  const finalCategory: Category = category !== '전체' ? category : (guess?.category ?? '기타');
+
+  const names = useMemo(
+    () =>
+      category === '전체'
+        ? ALL_NAMES
+        : [...new Set(CATALOG.filter((c) => c.category === category).flatMap((c) => [c.key, ...(c.aliases ?? [])]))],
+    [category],
+  );
 
   const onName = (v: string) => {
     setName(v);
     const g = guessIngredient(v);
-    if (g && !touched) {
-      setCategory(g.category);
-      setStorage(g.storage);
-    }
+    if (g && !storageTouched) setStorage(g.storage);
   };
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    dispatch({ type: 'addIngredient', name, category, storage });
-    notify(`${eulReul(name.trim())} ${STORAGE_LABEL[storage]}실에 넣었어요.`);
+    dispatch({ type: 'addIngredient', name, category: finalCategory, storage });
+    notify(`${eulReul(name.trim())} ${STORAGE_PLACE[storage]}에 넣었어요.`);
     setName('');
-    setTouched(false);
+    setStorageTouched(false);
   };
+
+  const priorityItems = state.inventory.filter((i) => isPriority(i, state.settings.thresholds));
 
   const remove = (item: Ingredient) => {
     const next = dispatch({ type: 'removeIngredient', id: item.id });
@@ -56,54 +72,50 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
       <form className="panel add" onSubmit={add}>
         <h2>재료 넣기</h2>
         <label className="field">
+          <span>종류</span>
+          <select value={category} onChange={(e) => setCategory(e.target.value as CategoryFilter)}>
+            <option value="전체">전체</option>
+            {CATEGORIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
           <span>재료 이름</span>
           <input
             value={name}
             onChange={(e) => onName(e.target.value)}
             list="ingredient-names"
-            placeholder="예: 돼지고기 목살, 대파"
+            placeholder={category === '전체' ? '예: 돼지고기 목살, 대파' : `${category} 이름`}
             autoComplete="off"
           />
           <datalist id="ingredient-names">
-            {ALL_NAMES.map((n) => (
+            {names.map((n) => (
               <option key={n} value={n} />
             ))}
           </datalist>
+          {category === '전체' && name.trim() && (
+            <span className="hint">종류: {finalCategory}{guess ? '' : ' (자동으로 못 찾아서 기타로 넣어요)'}</span>
+          )}
         </label>
-        <div className="row">
-          <label className="field grow">
-            <span>종류</span>
-            <select
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value as Category);
-                setTouched(true);
-              }}
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-          <div className="field">
-            <span>보관</span>
-            <div className="seg" role="radiogroup" aria-label="보관 방식">
-              {(['fridge', 'freezer'] as const).map((s) => (
-                <button
-                  type="button"
-                  key={s}
-                  role="radio"
-                  aria-checked={storage === s}
-                  className={`${s} ${storage === s ? 'on' : ''}`}
-                  onClick={() => {
-                    setStorage(s);
-                    setTouched(true);
-                  }}
-                >
-                  {STORAGE_LABEL[s]}
-                </button>
-              ))}
-            </div>
+        <div className="field">
+          <span>보관</span>
+          <div className="seg" role="radiogroup" aria-label="보관 방식">
+            {STORAGE_TYPES.map((s) => (
+              <button
+                type="button"
+                key={s}
+                role="radio"
+                aria-checked={storage === s}
+                className={`${s} ${storage === s ? 'on' : ''}`}
+                onClick={() => {
+                  setStorage(s);
+                  setStorageTouched(true);
+                }}
+              >
+                {STORAGE_LABEL[s]}
+              </button>
+            ))}
           </div>
         </div>
         <button className="primary" disabled={!name.trim()}>
@@ -112,14 +124,33 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
         <p className="hint">넣은 날짜({formatDate(today)})가 자동으로 기록돼요.</p>
       </form>
 
+      {priorityItems.length > 0 && (
+        <div className="panel prio-summary">
+          <p>
+            <strong>우선 소진 {priorityItems.length}가지</strong>
+            <span className="meta"> {priorityItems.map((i) => i.name).join(', ')}</span>
+          </p>
+          <p className="hint">고기·해산물처럼 금방 상하는 재료는 자동으로 우선 소진돼요. 재료 옆 버튼으로 직접 정할 수도 있어요.</p>
+        </div>
+      )}
+
       {state.inventory.length === 0 ? (
         <div className="empty">
           <p>냉장고가 비어 있어요.</p>
           <p className="hint">있는 재료를 넣으면 오늘부터 일주일 식단을 짜 드려요.</p>
         </div>
       ) : (
-        (['fridge', 'freezer'] as const).map((s) => (
-          <Shelf key={s} storage={s} {...{ state, today }} onRemove={remove} />
+        STORAGE_TYPES.map((s) => (
+          <Shelf
+            key={s}
+            storage={s}
+            {...{ state, today }}
+            onRemove={remove}
+            onPriority={(item, on) => {
+              dispatch({ type: 'setPriority', id: item.id, priority: on });
+              notify(on ? `${eulReul(item.name)} 우선 소진 재료로 정했어요. 앞쪽 날짜 식단에 먼저 넣어요.` : `${item.name}의 우선 소진을 해제했어요.`);
+            }}
+          />
         ))
       )}
     </div>
@@ -131,18 +162,24 @@ function Shelf({
   state,
   today,
   onRemove,
+  onPriority,
 }: {
   storage: StorageType;
   state: ViewProps['state'];
   today: string;
   onRemove: (i: Ingredient) => void;
+  onPriority: (i: Ingredient, on: boolean) => void;
 }) {
   const items = useMemo(
     () =>
       state.inventory
         .filter((i) => i.storage === storage)
-        .map((item) => ({ item, f: freshnessOf(item, today, state.settings.thresholds) }))
-        .sort((a, b) => b.f.ratio - a.f.ratio),
+        .map((item) => ({
+          item,
+          f: freshnessOf(item, today, state.settings.thresholds),
+          prio: isPriority(item, state.settings.thresholds),
+        }))
+        .sort((a, b) => Number(b.prio) - Number(a.prio) || b.f.ratio - a.f.ratio),
     [state.inventory, state.settings.thresholds, storage, today],
   );
   if (items.length === 0) return null;
@@ -152,10 +189,18 @@ function Shelf({
         {STORAGE_LABEL[storage]} <span className="count">{items.length}</span>
       </h2>
       <ul>
-        {items.map(({ item, f }) => (
+        {items.map(({ item, f, prio }) => (
           <li key={item.id} className={`item ${f.status}`}>
             <div className="item-main">
               <strong>{item.name}</strong>
+              <button
+                className={`prio ${prio ? 'on' : ''}`}
+                aria-pressed={prio}
+                onClick={() => onPriority(item, !prio)}
+                title={prio ? '누르면 우선 소진을 해제해요' : '누르면 우선 소진 재료로 정해요'}
+              >
+                {prio ? (item.priority === undefined ? '우선 소진 · 자동' : '우선 소진') : '우선 소진으로'}
+              </button>
               <span className="meta">
                 {item.category}
                 {!findCatalogEntry(item.name) && ' · 식단에 아직 안 쓰는 재료'}

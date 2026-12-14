@@ -1,4 +1,4 @@
-import { guessIngredient, normalizeName, STORAGE_LABEL, type AppState } from '@nengbu/core';
+import { guessIngredient, normalizeName, STORAGE_PLACE, type AppState } from '@nengbu/core';
 import { eulReul, type Dispatch } from './types';
 
 /** 사야 함 재료 하나에 대한 선택: 장바구니에 담기 / 이미 있음(냉장고에 넣기) */
@@ -33,7 +33,7 @@ export function NeedActions({
         className="mini have"
         onClick={() => {
           dispatch({ type: 'haveIngredient', name });
-          notify(`${eulReul(name)} ${STORAGE_LABEL[storage]}실에 넣고 식단을 다시 짰어요.`);
+          notify(`${eulReul(name)} ${STORAGE_PLACE[storage]}에 넣고 식단을 다시 짰어요.`);
         }}
       >
         이미 있음

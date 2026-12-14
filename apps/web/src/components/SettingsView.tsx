@@ -1,4 +1,4 @@
-import { CATEGORIES, MEAL_SLOTS, STORAGE_LABEL, type MealSlot } from '@nengbu/core';
+import { CATEGORIES, MEAL_SLOTS, STORAGE_LABEL, STORAGE_TYPES, type MealSlot, type StorageType } from '@nengbu/core';
 import type { ViewProps } from './types';
 
 export function SettingsView({ state, dispatch, notify }: ViewProps) {
@@ -11,7 +11,7 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
     dispatch({ type: 'updateSettings', patch: { slots } });
   };
 
-  const setLimit = (storage: 'fridge' | 'freezer', category: (typeof CATEGORIES)[number], v: string) => {
+  const setLimit = (storage: StorageType, category: (typeof CATEGORIES)[number], v: string) => {
     const n = Math.max(1, Math.min(999, Math.round(Number(v) || 1)));
     dispatch({
       type: 'updateSettings',
@@ -43,12 +43,23 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
         <label className="switch">
           <input
             type="checkbox"
+            checked={settings.kids}
+            onChange={(e) => dispatch({ type: 'updateSettings', patch: { kids: e.target.checked } })}
+          />
+          <span>
+            <strong>어린이가 있어요</strong>
+            <span className="hint">매운 메뉴는 빼고, 달걀말이·카레·장조림처럼 아이들이 잘 먹는 메뉴를 먼저 넣어요.</span>
+          </span>
+        </label>
+        <label className="switch">
+          <input
+            type="checkbox"
             checked={settings.allowShopping}
             onChange={(e) => dispatch({ type: 'updateSettings', patch: { allowShopping: e.target.checked } })}
           />
           <span>
-            <strong>재료가 모자라면 장볼 재료를 더해 식단 채우기</strong>
-            <span className="hint">냉장고 재료로만 만들 수 있는 메뉴를 먼저 넣고, 그래도 비는 끼니는 2가지까지 사면 되는 메뉴로 채워요. 끄면 냉장고 재료만으로 짜요.</span>
+            <strong>추천 식단 보여주기</strong>
+            <span className="hint">재료를 1~2가지만 사면 만들 수 있는 메뉴를 날마다 추천해요. 제철 메뉴를 먼저 보여 드려요.</span>
           </span>
         </label>
       </section>
@@ -60,15 +71,18 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
           <thead>
             <tr>
               <th scope="col">종류</th>
-              <th scope="col">{STORAGE_LABEL.fridge}</th>
-              <th scope="col">{STORAGE_LABEL.freezer}</th>
+              {STORAGE_TYPES.map((s) => (
+                <th scope="col" key={s} className={s}>
+                  {STORAGE_LABEL[s]}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {CATEGORIES.map((c) => (
               <tr key={c}>
                 <th scope="row">{c}</th>
-                {(['fridge', 'freezer'] as const).map((s) => (
+                {STORAGE_TYPES.map((s) => (
                   <td key={s}>
                     <input
                       type="number"

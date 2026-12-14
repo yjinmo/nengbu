@@ -1,6 +1,6 @@
 import { findCatalogEntry, normalizeName } from './catalog';
 import { DEFAULT_THRESHOLDS } from './freshness';
-import { generatePlan, planCoversDate, replanFrom, swapMeal, type PlanContext } from './planner';
+import { chooseMeal, generatePlan, planCoversDate, replanFrom, swapMeal, type PlanContext } from './planner';
 import { mergeShopping } from './shopping';
 import type {
   AppState,
@@ -21,6 +21,7 @@ export function defaultSettings(): Settings {
     slots: ['아침', '점심', '저녁'],
     thresholds: cloneThresholds(),
     allowShopping: true,
+    kids: false,
   };
 }
 
@@ -32,8 +33,14 @@ export type Action =
   | { type: 'ensurePlan' }
   | { type: 'addIngredient'; name: string; category: Category; storage: StorageType }
   | { type: 'removeIngredient'; id: string }
+  /** 우선 소진 지정 (null 이면 자동으로 되돌림) */
+  | { type: 'setPriority'; id: string; priority: boolean | null }
   | { type: 'regeneratePlan' }
   | { type: 'swapMeal'; date: ISODate; slot: MealSlot }
+  /** 추천 식단을 골라 끼니에 넣기 */
+  | { type: 'chooseMeal'; date: ISODate; slot: MealSlot; recipeId: string }
+  /** 끼니 비우기 */
+  | { type: 'clearMeal'; date: ISODate; slot: MealSlot }
   | { type: 'updateSettings'; patch: Partial<Settings> }
   | { type: 'resetThresholds' }
   | { type: 'addShopping'; name: string; forRecipes: string[] }
@@ -104,6 +111,15 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
       return syncPlan({ ...state, inventory }, env, 'repair');
     }
 
+    case 'setPriority': {
+      const inventory = state.inventory.map((i) => {
+        if (i.id !== action.id) return i;
+        const { priority: _old, ...rest } = i;
+        return action.priority === null ? rest : { ...rest, priority: action.priority };
+      });
+      return syncPlan({ ...state, inventory }, env, 'rebuild');
+    }
+
     case 'regeneratePlan':
       return syncPlan(state, env, 'rebuild');
 
@@ -112,10 +128,31 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
         ? { ...state, plan: swapMeal(state.plan, ctxOf(state, env.recipes), action.date, action.slot) }
         : state;
 
+    case 'chooseMeal':
+      return state.plan
+        ? {
+            ...state,
+            plan: chooseMeal(state.plan, ctxOf(state, env.recipes), action.date, action.slot, action.recipeId),
+          }
+        : state;
+
+    case 'clearMeal':
+      return state.plan
+        ? {
+            ...state,
+            plan: {
+              ...state.plan,
+              days: state.plan.days.map((d) =>
+                d.date !== action.date ? d : { ...d, meals: d.meals.filter((m) => m.slot !== action.slot) },
+              ),
+            },
+          }
+        : state;
+
     case 'updateSettings': {
       const next = { ...state, settings: { ...state.settings, ...action.patch } };
       // 끼니·장보기 설정이 바뀔 때만 식단을 새로 짠다 (알림 기준만 바꾸면 그대로)
-      const affectsPlan = 'slots' in action.patch || 'allowShopping' in action.patch;
+      const affectsPlan = 'slots' in action.patch || 'kids' in action.patch;
       return affectsPlan ? syncPlan(next, env, 'rebuild') : next;
     }
 
@@ -187,6 +224,7 @@ export function hydrate(raw: unknown): AppState {
   settings.thresholds = {
     fridge: { ...base.settings.thresholds.fridge, ...(r.settings?.thresholds?.fridge ?? {}) },
     freezer: { ...base.settings.thresholds.freezer, ...(r.settings?.thresholds?.freezer ?? {}) },
+    room: { ...base.settings.thresholds.room, ...(r.settings?.thresholds?.room ?? {}) },
   };
   return {
     version: 1,

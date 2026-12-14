@@ -1,4 +1,4 @@
-import { RECIPES, seasonalRecommendations, STORAGE_LABEL, guessIngredient } from '@nengbu/core';
+import { RECIPES, seasonalRecommendations, STORAGE_PLACE, guessIngredient } from '@nengbu/core';
 import { NeedActions } from './NeedActions';
 import { eulReul, type ViewProps } from './types';
 
@@ -36,10 +36,10 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe }: ViewP
                     className="ghost"
                     onClick={() => {
                       dispatch({ type: 'shoppingToFridge', id: s.id });
-                      notify(`${eulReul(s.name)} ${STORAGE_LABEL[storage]}실에 넣고 식단을 다시 짰어요.`);
+                      notify(`${eulReul(s.name)} ${STORAGE_PLACE[storage]}에 넣고 식단을 다시 짰어요.`);
                     }}
                   >
-                    {STORAGE_LABEL[storage]}실에 넣기
+                    {STORAGE_PLACE[storage]}에 넣기
                   </button>
                   <button
                     className="ghost icon"
