@@ -1,5 +1,5 @@
 // 간단한 오프라인 캐시: 한 번 연 화면은 인터넷 없이도 열린다
-const CACHE = 'nengbu-v1';
+const CACHE = 'nengbu-v2';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])));
   self.skipWaiting();
