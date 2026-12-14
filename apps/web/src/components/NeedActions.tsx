@@ -1,4 +1,6 @@
 import { guessIngredient, normalizeName, STORAGE_PLACE, type AppState } from '@nengbu/core';
+import { Check, ShoppingCart } from 'lucide-react';
+import { Ic, STORAGE_ICON } from './icons';
 import { eulReul, type Dispatch } from './types';
 
 /** 사야 함 재료 하나에 대한 선택: 장바구니에 담기 / 이미 있음(냉장고에 넣기) */
@@ -27,6 +29,7 @@ export function NeedActions({
           notify(`${eulReul(name)} 장바구니에 담았어요.`);
         }}
       >
+        <Ic as={inCart ? Check : ShoppingCart} size={14} />
         {inCart ? '담았어요' : '장바구니'}
       </button>
       <button
@@ -36,6 +39,7 @@ export function NeedActions({
           notify(`${eulReul(name)} ${STORAGE_PLACE[storage]}에 넣고 식단을 다시 짰어요.`);
         }}
       >
+        <Ic as={STORAGE_ICON[storage]} size={14} />
         이미 있음
       </button>
     </div>

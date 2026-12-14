@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Share2 } from 'lucide-react';
+import { Ic } from './icons';
 import { shoppingShareText, type ShoppingItem } from '@nengbu/core';
 
 /** 장바구니에서 고른 항목만 공유 (휴대폰은 공유 창, PC는 복사) */
@@ -84,6 +86,7 @@ export function ShareCart({
           취소
         </button>
         <button className="primary" disabled={picked.length === 0} onClick={share}>
+          <Ic as={Share2} size={18} />
           {picked.length}가지 공유하기
         </button>
       </div>

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { recipeById, RECIPES, weekdayKo, type Favorite } from '@nengbu/core';
+import { CalendarCheck, CalendarClock, CalendarDays, CalendarPlus, CalendarX, Check, NotebookPen, Pencil, Repeat, Trash2 } from 'lucide-react';
+import { Ic } from './icons';
 import { eulReul, formatDate, type ViewProps } from './types';
 
 export function FavoritesView({ state, today, dispatch, notify, goTo, showRecipe }: ViewProps) {
@@ -9,6 +11,7 @@ export function FavoritesView({ state, today, dispatch, notify, goTo, showRecipe
         <p>또 먹기한 메뉴가 아직 없어요.</p>
         <p className="hint">식단에서 맛있었던 끼니의 "또 먹기"를 누르면 메모와 함께 여기에 모여요.</p>
         <button className="primary" onClick={() => goTo('plan')}>
+          <Ic as={CalendarDays} size={18} />
           식단 보러 가기
         </button>
       </div>
@@ -21,7 +24,10 @@ export function FavoritesView({ state, today, dispatch, notify, goTo, showRecipe
   return (
     <div className="stack">
       <div>
-        <h2>또 먹기 {state.favorites.length}가지</h2>
+        <h2 className="icon-head">
+          <Ic as={Repeat} size={20} />
+          또 먹기 {state.favorites.length}가지
+        </h2>
         <p className="hint">맛있었던 메뉴를 모아 뒀어요. 이번 주 식단에 다시 넣거나 메모를 고칠 수 있어요.</p>
       </div>
       <ul className="favs">
@@ -110,8 +116,18 @@ function FavoriteCard({
         </span>
       </div>
       <div className="fav-tags">
-        {planned && <span className="tag">이번 주 식단에 있어요</span>}
-        {inNextWeek && <span className="tag again">다음 주에 넣을 예정</span>}
+        {planned && (
+          <span className="tag">
+            <Ic as={CalendarCheck} size={12} />
+            이번 주 식단에 있어요
+          </span>
+        )}
+        {inNextWeek && (
+          <span className="tag again">
+            <Ic as={CalendarClock} size={12} />
+            다음 주에 넣을 예정
+          </span>
+        )}
       </div>
 
       {editing ? (
@@ -141,19 +157,24 @@ function FavoriteCard({
                 setEditing(false);
               }}
             >
+              <Ic as={Check} size={14} />
               메모 저장
             </button>
           </div>
         </div>
       ) : (
-        <p className={`memo ${fav.memo ? '' : 'none'}`}>{fav.memo || '메모 없음'}</p>
+        <p className={`memo ${fav.memo ? '' : 'none'}`}>
+          <Ic as={NotebookPen} size={15} /> {fav.memo || '메모 없음'}
+        </p>
       )}
 
       <div className="fav-actions">
         <button className="secondary" onClick={onThisWeek}>
+          <Ic as={CalendarPlus} />
           이번 주에 넣기
         </button>
         <button className="mini" onClick={onNextWeek}>
+          <Ic as={inNextWeek ? CalendarX : CalendarClock} size={14} />
           {inNextWeek ? '다음 주 취소' : '다음 주에 넣기'}
         </button>
         {!editing && (
@@ -164,12 +185,14 @@ function FavoriteCard({
               setEditing(true);
             }}
           >
+            <Ic as={Pencil} size={14} />
             메모 수정
           </button>
         )}
         {confirmRemove ? (
           <>
             <button className="mini danger" onClick={onRemove}>
+              <Ic as={Trash2} size={14} />
               정말 삭제
             </button>
             <button className="mini" onClick={() => setConfirmRemove(false)}>
@@ -178,6 +201,7 @@ function FavoriteCard({
           </>
         ) : (
           <button className="mini" onClick={() => setConfirmRemove(true)}>
+            <Ic as={Trash2} size={14} />
             삭제
           </button>
         )}

@@ -8,15 +8,17 @@ import { SeasonView } from './components/SeasonView';
 import { SettingsView } from './components/SettingsView';
 import { RecipeSheet } from './components/RecipeSheet';
 import type { Dispatch } from './components/types';
+import { CalendarDays, Leaf, Refrigerator, Repeat, Settings, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Ic } from './components/icons';
 
 type Tab = 'fridge' | 'plan' | 'again' | 'season' | 'settings';
 
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'fridge', label: '냉장고' },
-  { id: 'plan', label: '식단' },
-  { id: 'again', label: '또 먹기' },
-  { id: 'season', label: '제철·장보기' },
-  { id: 'settings', label: '설정' },
+const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
+  { id: 'fridge', label: '냉장고', icon: Refrigerator },
+  { id: 'plan', label: '식단', icon: CalendarDays },
+  { id: 'again', label: '또 먹기', icon: Repeat },
+  { id: 'season', label: '제철·장보기', icon: Leaf },
+  { id: 'settings', label: '설정', icon: Settings },
 ];
 
 export function App() {
@@ -50,6 +52,7 @@ export function App() {
         </div>
         {alerts.length > 0 && (
           <button className="alert-pill" onClick={() => setTab('fridge')}>
+            <Ic as={TriangleAlert} size={15} />
             {oldCount > 0 ? `오래된 재료 ${oldCount}` : `곧 오래될 재료 ${alerts.length}`}
           </button>
         )}
@@ -93,9 +96,12 @@ export function App() {
             aria-current={tab === t.id ? 'page' : undefined}
             onClick={() => setTab(t.id)}
           >
-            {t.label}
-            {t.id === 'fridge' && oldCount > 0 && <span className="dot warn">{oldCount}</span>}
-            {t.id === 'season' && shoppingCount > 0 && <span className="dot">{shoppingCount}</span>}
+            <span className="tab-ic">
+              <t.icon size={22} strokeWidth={t.id === tab ? 2.4 : 1.8} aria-hidden />
+              {t.id === 'fridge' && oldCount > 0 && <span className="dot warn">{oldCount}</span>}
+              {t.id === 'season' && shoppingCount > 0 && <span className="dot">{shoppingCount}</span>}
+            </span>
+            <span className="tab-label">{t.label}</span>
           </button>
         ))}
       </nav>

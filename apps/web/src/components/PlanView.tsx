@@ -15,6 +15,8 @@ import {
 import { useMemo, useState } from 'react';
 import { NeedActions } from './NeedActions';
 import { eulReul, formatDate, type ViewProps } from './types';
+import { ArrowLeftRight, CalendarClock, Flame, Heart, Leaf, Lightbulb, Plus, RefreshCw, Repeat, ShoppingBasket, ShoppingCart, Shuffle, Sparkles, X } from 'lucide-react';
+import { Ic, SLOT_ICON } from './icons';
 
 const SLOT_ORDER: MealSlot[] = ['아침', '점심', '저녁'];
 
@@ -64,6 +66,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
             notify('오늘부터 식단을 새로 짰어요.');
           }}
         >
+          <Ic as={RefreshCw} />
           새로 짜기
         </button>
       </div>
@@ -79,6 +82,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
               : '재료를 더 넣거나, 날마다 나오는 추천 식단을 골라 보세요.'}
           </p>
           <button className="secondary" onClick={() => goTo('fridge')}>
+            <Ic as={Plus} />
             재료 넣으러 가기
           </button>
         </div>
@@ -87,8 +91,11 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
       {toBuy.length > 0 && (
         <section className="panel buy">
           <div className="buy-head">
-            <h3>고른 추천 식단에 필요한 재료 {toBuy.length}가지</h3>
+            <h3 className="icon-head">
+              <Ic as={ShoppingBasket} size={18} />
+              고른 추천 식단에 필요한 재료 {toBuy.length}가지</h3>
             <button className="secondary" onClick={addAll}>
+              <Ic as={ShoppingCart} />
               모두 장바구니
             </button>
           </div>
@@ -110,7 +117,10 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
       {state.nextWeek.length > 0 && (
         <div className="panel next-week">
           <p>
-            <strong>다음 주에 또 먹을 메뉴</strong>
+            <strong className="icon-head">
+              <Ic as={CalendarClock} size={17} />
+              다음 주에 또 먹을 메뉴
+            </strong>
           </p>
           <ul className="chips">
             {state.nextWeek.map((id) => (
@@ -121,7 +131,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                   aria-label="다음 주 목록에서 빼기"
                   onClick={() => dispatch({ type: 'removeNextWeek', recipeId: id })}
                 >
-                  ×
+                  <Ic as={X} size={14} style={{ margin: 0 }} />
                 </button>
               </li>
             ))}
@@ -188,7 +198,10 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                       />
                     ) : (
                       <li key={slot} className="meal empty-slot">
-                        <span className="slot">{slot}</span>
+                        <span className="slot">
+                          <Ic as={SLOT_ICON[slot]} size={18} />
+                          {slot}
+                        </span>
                         <span className="hint">있는 재료로 만들 메뉴가 없어요</span>
                       </li>
                     );
@@ -197,7 +210,10 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
 
                 {!past && dayRecs.length > 0 && (
                   <div className="recos">
-                    <h4>추천 식단</h4>
+                    <h4 className="icon-head">
+                      <Ic as={Lightbulb} size={16} />
+                      추천 식단
+                    </h4>
                     <ul>
                       {dayRecs.map((r) => {
                         const recipe = recipeById(RECIPES, r.recipeId)!;
@@ -207,8 +223,14 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                               <button className="link" onClick={() => showRecipe(r.recipeId)}>
                                 {recipe.name}
                               </button>
-                              {r.seasonal && <span className="tag season">제철</span>}
-                              <p className="meta missing">사야 함: {r.missing.join(', ')}</p>
+                              {r.seasonal && (
+                                <span className="tag season">
+                                  <Ic as={Leaf} size={12} />
+                                  제철
+                                </span>
+                              )}
+                              <p className="meta missing">
+                                <Ic as={ShoppingCart} size={13} /> 사야 함: {r.missing.join(', ')}</p>
                             </div>
                             <div className="pick" role="group" aria-label={`${recipe.name} 넣을 끼니`}>
                               {slots.map((slot) => (
@@ -278,22 +300,57 @@ function Meal({
   );
   return (
     <li className={`meal ${prev ? 'changed' : ''} ${meal.chosen ? 'chosen' : ''}`}>
-      <span className="slot">{meal.slot}</span>
+      <span className="slot">
+        <Ic as={SLOT_ICON[meal.slot]} size={18} />
+        {meal.slot}
+      </span>
       <div className="meal-main">
         <div className="meal-name">
           <button className="link" onClick={onOpen}>
             {recipe.name}
           </button>
           {meal.again ? (
-            <span className="tag again">또 먹기</span>
+            <span className="tag again">
+              <Ic as={Repeat} size={12} />
+              또 먹기
+            </span>
           ) : (
-            meal.chosen && <span className="tag reco">추천</span>
+            meal.chosen && (
+              <span className="tag reco">
+                <Ic as={Sparkles} size={12} />
+                추천
+              </span>
+            )
           )}
-          {inNextWeek && <span className="tag again">다음 주에도</span>}
-          {isSeasonal(recipe, monthOf(date)) && <span className="tag season">제철</span>}
-          {used.some(priority) && <span className="tag prio-tag">우선 소진</span>}
-          {recipe.ingredients.some((k) => liked.includes(k)) && <span className="tag like-tag">♥</span>}
-          {prev && <span className="tag changed">{prev.name} 대신</span>}
+          {inNextWeek && (
+            <span className="tag again">
+              <Ic as={CalendarClock} size={12} />
+              다음 주에도
+            </span>
+          )}
+          {isSeasonal(recipe, monthOf(date)) && (
+            <span className="tag season">
+              <Ic as={Leaf} size={12} />
+              제철
+            </span>
+          )}
+          {used.some(priority) && (
+            <span className="tag prio-tag">
+              <Ic as={Flame} size={12} />
+              우선 소진
+            </span>
+          )}
+          {recipe.ingredients.some((k) => liked.includes(k)) && (
+            <span className="tag like-tag" title="좋아하는 재료">
+              <Ic as={Heart} size={12} fill="currentColor" style={{ marginRight: 0 }} />
+            </span>
+          )}
+          {prev && (
+            <span className="tag changed">
+              <Ic as={ArrowLeftRight} size={12} />
+              {prev.name} 대신
+            </span>
+          )}
         </div>
         <p className="meta">
           {used.map((k, i) => (
@@ -302,7 +359,7 @@ function Meal({
               {priority(k) ? <b className="prio-ing">{k}</b> : k}
             </span>
           ))}
-          {meal.missing.length > 0 && <span className="missing"> · 사야 함: {meal.missing.join(', ')}</span>}
+          {meal.missing.length > 0 && <span className="missing"> · <Ic as={ShoppingCart} size={13} /> 사야 함: {meal.missing.join(', ')}</span>}
         </p>
       </div>
       <div className="meal-actions">
@@ -315,6 +372,7 @@ function Meal({
             setAgainOpen((v) => !v);
           }}
         >
+          <Ic as={Repeat} size={15} />
           또 먹기
         </button>
       ) : null}
@@ -324,6 +382,7 @@ function Meal({
           onClick={meal.chosen ? onClear : onSwap}
           aria-label={`${meal.slot} 메뉴 ${meal.chosen ? '빼기' : '바꾸기'}`}
         >
+          <Ic as={meal.chosen ? X : Shuffle} size={15} />
           {meal.chosen ? '빼기' : '바꾸기'}
         </button>
       )}

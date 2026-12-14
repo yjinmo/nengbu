@@ -2,6 +2,8 @@ import { RECIPES, seasonalRecommendations, STORAGE_PLACE, guessIngredient } from
 import { useState } from 'react';
 import { NeedActions } from './NeedActions';
 import { ShareCart } from './ShareCart';
+import { Check, Leaf, ListX, Share2, ShoppingCart, X } from 'lucide-react';
+import { Ic, STORAGE_ICON } from './icons';
 import { eulReul, type ViewProps } from './types';
 
 export function SeasonView({ state, dispatch, notify, month, showRecipe, today }: ViewProps & { month: number }) {
@@ -14,11 +16,13 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
     <div className="stack">
       <section className="panel">
         <div className="cart-head">
-          <h2>
+          <h2 className="icon-head">
+            <Ic as={ShoppingCart} size={20} />
             장바구니 <span className="count">{pending.length}</span>
           </h2>
           {state.shopping.length > 0 && !sharing && (
             <button className="secondary" onClick={() => setSharing(true)}>
+              <Ic as={Share2} />
               공유하기
             </button>
           )}
@@ -56,6 +60,7 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
                       notify(`${eulReul(s.name)} ${STORAGE_PLACE[storage]}에 넣고 식단을 다시 짰어요.`);
                     }}
                   >
+                    <Ic as={STORAGE_ICON[storage]} size={15} />
                     {STORAGE_PLACE[storage]}에 넣기
                   </button>
                   <button
@@ -63,7 +68,7 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
                     aria-label={`${s.name} 지우기`}
                     onClick={() => dispatch({ type: 'removeShopping', id: s.id })}
                   >
-                    ×
+                    <Ic as={X} size={18} style={{ margin: 0 }} />
                   </button>
                 </li>
               );
@@ -72,13 +77,17 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
         )}
         {!sharing && done.length > 0 && (
           <button className="secondary" onClick={() => dispatch({ type: 'clearDoneShopping' })}>
+            <Ic as={ListX} />
             체크한 항목 지우기
           </button>
         )}
       </section>
 
       <section>
-        <h2>{month}월 제철 메뉴</h2>
+        <h2 className="icon-head">
+          <Ic as={Leaf} size={20} />
+          {month}월 제철 메뉴
+        </h2>
         <p className="hint">지금 맛있는 메뉴예요. 메뉴를 누르면 만드는 법과 유튜브 영상을 볼 수 있어요.</p>
         <ul className="recs">
           {recs.map(({ recipe, have, missing }) => (
@@ -93,7 +102,10 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe, today }
                 </p>
               </div>
               {missing.length === 0 ? (
-                <span className="tag ok">바로 만들 수 있어요</span>
+                <span className="tag ok">
+                  <Ic as={Check} size={12} />
+                  바로 만들 수 있어요
+                </span>
               ) : (
                 <ul className="need-list compact">
                   {missing.map((name) => (
