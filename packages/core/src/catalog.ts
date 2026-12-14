@@ -67,6 +67,7 @@ export const CATALOG: CatalogEntry[] = [
   // 해산물
   e('고등어', '해산물', [], 'freezer'),
   e('갈치', '해산물', [], 'freezer'),
+  e('삼치', '해산물', [], 'freezer'),
   e('동태', '해산물', ['명태', '생태', '코다리'], 'freezer'),
   e('대구', '해산물', ['대구살'], 'freezer'),
   e('오징어', '해산물', [], 'freezer'),

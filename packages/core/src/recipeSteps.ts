@@ -1,9 +1,12 @@
+import { MORE_STEPS } from './recipesMore';
+
 /**
  * 조리 순서 요약.
  * 만개의레시피·농사로·유튜브 요리 채널 등 인터넷에 공개된 레시피를 참고해 2~5단계로 줄여 정리했다.
  * 자세한 분량과 영상은 앱의 "유튜브에서 보기" / "만개의레시피에서 보기" 링크로 확인한다.
  */
 export const RECIPE_STEPS: Record<string, string[]> = {
+  ...MORE_STEPS,
   'kimchi-jjigae': [
     '김치와 돼지고기를 3:1 정도로 준비하고 김치를 잘게 썬다.',
     '냄비에 돼지고기와 된장 조금, 쌀뜨물(또는 물)을 넣고 끓이며 거품을 걷는다.',

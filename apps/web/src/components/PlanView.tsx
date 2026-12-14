@@ -3,39 +3,37 @@ import {
   isSeasonal,
   monthOf,
   recipeById,
+  recommendForWeek,
   RECIPES,
   shoppingFromPlan,
   weekdayKo,
+  type MealSlot,
   type PlannedMeal,
+  type Recommendation,
 } from '@nengbu/core';
 import { useMemo } from 'react';
 import { NeedActions } from './NeedActions';
-import { formatDate, type ViewProps } from './types';
+import { eulReul, formatDate, type ViewProps } from './types';
+
+const SLOT_ORDER: MealSlot[] = ['아침', '점심', '저녁'];
 
 export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: ViewProps) {
   const plan = state.plan;
+  const { settings } = state;
   const pantry = useMemo(() => buildPantry(state.inventory), [state.inventory]);
   const toBuy = shoppingFromPlan(plan, RECIPES, today);
+  const slots = SLOT_ORDER.filter((s) => settings.slots.includes(s));
 
-  if (!plan || plan.days.every((d) => d.meals.length === 0)) {
-    const names = state.inventory.map((i) => i.name);
-    return (
-      <div className="empty">
-        <p>아직 짤 수 있는 식단이 없어요.</p>
-        <p className="hint">
-          {names.length === 0
-            ? '냉장고에 재료를 넣으면 일주일 식단이 바로 만들어져요.'
-            : `넣은 재료(${names.join(', ')})로 만들 수 있는 메뉴를 찾지 못했어요. 양파, 달걀, 김치, 돼지고기처럼 요리에 쓰는 재료를 더 넣어 보세요.`}
-        </p>
-        <button className="primary" onClick={() => goTo('fridge')}>
-          재료 넣으러 가기
-        </button>
-      </div>
-    );
-  }
+  const recs = useMemo(() => {
+    if (!plan || !settings.allowShopping) return new Map<string, Recommendation[]>();
+    return recommendForWeek(plan, { inventory: state.inventory, recipes: RECIPES, settings }, today, 2);
+  }, [plan, state.inventory, settings, today]);
+
+  if (!plan) return null;
 
   const first = plan.days[0]!.date;
   const last = plan.days[plan.days.length - 1]!.date;
+  const noMeals = plan.days.every((d) => d.meals.length === 0);
 
   const addAll = () => {
     toBuy.forEach((s) => dispatch({ type: 'addShopping', name: s.name, forRecipes: s.forRecipes }));
@@ -49,7 +47,9 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
           <h2>
             {formatDate(first)} ~ {formatDate(last)}
           </h2>
-          <p className="hint">오래된 재료부터 쓰도록 짰어요. 재료를 빼면 오늘 이후 식단이 자동으로 바뀌어요.</p>
+          <p className="hint">
+            있는 재료로만 짠 식단이에요. 장을 봐야 하는 메뉴는 날마다 아래 추천 식단에서 골라 넣을 수 있어요.
+          </p>
         </div>
         <button
           className="secondary"
@@ -62,10 +62,26 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
         </button>
       </div>
 
+      {noMeals && (
+        <div className="panel">
+          <p>
+            <strong>있는 재료로 만들 수 있는 메뉴가 아직 없어요.</strong>
+          </p>
+          <p className="hint">
+            {state.inventory.length === 0
+              ? '냉장고에 재료를 넣으면 식단이 바로 만들어져요.'
+              : '재료를 더 넣거나, 날마다 나오는 추천 식단을 골라 보세요.'}
+          </p>
+          <button className="secondary" onClick={() => goTo('fridge')}>
+            재료 넣으러 가기
+          </button>
+        </div>
+      )}
+
       {toBuy.length > 0 && (
         <section className="panel buy">
           <div className="buy-head">
-            <h3>사야 할 재료 {toBuy.length}가지</h3>
+            <h3>고른 추천 식단에 필요한 재료 {toBuy.length}가지</h3>
             <button className="secondary" onClick={addAll}>
               모두 장바구니
             </button>
@@ -88,6 +104,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
       <ol className="week">
         {plan.days.map((day) => {
           const past = day.date < today;
+          const dayRecs = recs.get(day.date) ?? [];
           return (
             <li key={day.date} className={`day ${past ? 'past' : ''} ${day.date === today ? 'today' : ''}`}>
               <div className="magnet" aria-hidden>
@@ -98,22 +115,63 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                   {formatDate(day.date)} {weekdayKo(day.date)}요일
                   {day.date === today && <span className="tag">오늘</span>}
                 </h3>
-                {day.meals.length === 0 ? (
-                  <p className="hint">만들 수 있는 메뉴가 없어요.</p>
-                ) : (
-                  <ul className="meals">
-                    {day.meals.map((m) => (
+                <ul className="meals">
+                  {slots.map((slot) => {
+                    const m = day.meals.find((x) => x.slot === slot);
+                    return m ? (
                       <Meal
-                        key={m.slot}
+                        key={slot}
                         meal={m}
                         date={day.date}
                         past={past}
                         have={(k) => pantry.has(k)}
-                        onSwap={() => dispatch({ type: 'swapMeal', date: day.date, slot: m.slot })}
+                        onSwap={() => dispatch({ type: 'swapMeal', date: day.date, slot })}
+                        onClear={() => dispatch({ type: 'clearMeal', date: day.date, slot })}
                         onOpen={() => showRecipe(m.recipeId)}
                       />
-                    ))}
-                  </ul>
+                    ) : (
+                      <li key={slot} className="meal empty-slot">
+                        <span className="slot">{slot}</span>
+                        <span className="hint">있는 재료로 만들 메뉴가 없어요</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {!past && dayRecs.length > 0 && (
+                  <div className="recos">
+                    <h4>추천 식단</h4>
+                    <ul>
+                      {dayRecs.map((r) => {
+                        const recipe = recipeById(RECIPES, r.recipeId)!;
+                        return (
+                          <li key={r.recipeId}>
+                            <div>
+                              <button className="link" onClick={() => showRecipe(r.recipeId)}>
+                                {recipe.name}
+                              </button>
+                              {r.seasonal && <span className="tag season">제철</span>}
+                              <p className="meta missing">사야 함: {r.missing.join(', ')}</p>
+                            </div>
+                            <div className="pick" role="group" aria-label={`${recipe.name} 넣을 끼니`}>
+                              {slots.map((slot) => (
+                                <button
+                                  key={slot}
+                                  className="mini"
+                                  onClick={() => {
+                                    dispatch({ type: 'chooseMeal', date: day.date, slot, recipeId: r.recipeId });
+                                    notify(`${formatDate(day.date)} ${slot}에 ${eulReul(recipe.name)} 넣었어요.`);
+                                  }}
+                                >
+                                  {slot}
+                                </button>
+                              ))}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 )}
               </div>
             </li>
@@ -130,6 +188,7 @@ function Meal({
   past,
   have,
   onSwap,
+  onClear,
   onOpen,
 }: {
   meal: PlannedMeal;
@@ -137,6 +196,7 @@ function Meal({
   past: boolean;
   have: (key: string) => boolean;
   onSwap: () => void;
+  onClear: () => void;
   onOpen: () => void;
 }) {
   const recipe = recipeById(RECIPES, meal.recipeId);
@@ -146,13 +206,14 @@ function Meal({
     (k) => !meal.missing.includes(k),
   );
   return (
-    <li className={`meal ${prev ? 'changed' : ''}`}>
+    <li className={`meal ${prev ? 'changed' : ''} ${meal.chosen ? 'chosen' : ''}`}>
       <span className="slot">{meal.slot}</span>
       <div className="meal-main">
         <div className="meal-name">
           <button className="link" onClick={onOpen}>
             {recipe.name}
           </button>
+          {meal.chosen && <span className="tag reco">추천</span>}
           {isSeasonal(recipe, monthOf(date)) && <span className="tag season">제철</span>}
           {prev && <span className="tag changed">{prev.name} 대신</span>}
         </div>
@@ -162,8 +223,12 @@ function Meal({
         </p>
       </div>
       {!past && (
-        <button className="ghost" onClick={onSwap} aria-label={`${meal.slot} 메뉴 바꾸기`}>
-          바꾸기
+        <button
+          className="ghost"
+          onClick={meal.chosen ? onClear : onSwap}
+          aria-label={`${meal.slot} 메뉴 ${meal.chosen ? '빼기' : '바꾸기'}`}
+        >
+          {meal.chosen ? '빼기' : '바꾸기'}
         </button>
       )}
     </li>

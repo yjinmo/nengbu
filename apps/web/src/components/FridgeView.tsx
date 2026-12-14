@@ -16,28 +16,39 @@ import { eulReul, formatDate, type ViewProps } from './types';
 
 const ALL_NAMES = [...new Set(CATALOG.flatMap((c) => [c.key, ...(c.aliases ?? [])]))];
 
+type CategoryFilter = Category | '전체';
+
 export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<Category>('채소');
+  const [category, setCategory] = useState<CategoryFilter>('전체');
   const [storage, setStorage] = useState<StorageType>('fridge');
-  const [touched, setTouched] = useState(false);
+  const [storageTouched, setStorageTouched] = useState(false);
+
+  const guess = guessIngredient(name);
+  /** 전체를 고르면 이름으로 종류를 자동으로 정한다 */
+  const finalCategory: Category = category !== '전체' ? category : (guess?.category ?? '기타');
+
+  const names = useMemo(
+    () =>
+      category === '전체'
+        ? ALL_NAMES
+        : [...new Set(CATALOG.filter((c) => c.category === category).flatMap((c) => [c.key, ...(c.aliases ?? [])]))],
+    [category],
+  );
 
   const onName = (v: string) => {
     setName(v);
     const g = guessIngredient(v);
-    if (g && !touched) {
-      setCategory(g.category);
-      setStorage(g.storage);
-    }
+    if (g && !storageTouched) setStorage(g.storage);
   };
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    dispatch({ type: 'addIngredient', name, category, storage });
+    dispatch({ type: 'addIngredient', name, category: finalCategory, storage });
     notify(`${eulReul(name.trim())} ${STORAGE_PLACE[storage]}에 넣었어요.`);
     setName('');
-    setTouched(false);
+    setStorageTouched(false);
   };
 
   const remove = (item: Ingredient) => {
@@ -58,54 +69,50 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
       <form className="panel add" onSubmit={add}>
         <h2>재료 넣기</h2>
         <label className="field">
+          <span>종류</span>
+          <select value={category} onChange={(e) => setCategory(e.target.value as CategoryFilter)}>
+            <option value="전체">전체</option>
+            {CATEGORIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
           <span>재료 이름</span>
           <input
             value={name}
             onChange={(e) => onName(e.target.value)}
             list="ingredient-names"
-            placeholder="예: 돼지고기 목살, 대파"
+            placeholder={category === '전체' ? '예: 돼지고기 목살, 대파' : `${category} 이름`}
             autoComplete="off"
           />
           <datalist id="ingredient-names">
-            {ALL_NAMES.map((n) => (
+            {names.map((n) => (
               <option key={n} value={n} />
             ))}
           </datalist>
+          {category === '전체' && name.trim() && (
+            <span className="hint">종류: {finalCategory}{guess ? '' : ' (자동으로 못 찾아서 기타로 넣어요)'}</span>
+          )}
         </label>
-        <div className="row">
-          <label className="field grow">
-            <span>종류</span>
-            <select
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value as Category);
-                setTouched(true);
-              }}
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-          <div className="field">
-            <span>보관</span>
-            <div className="seg" role="radiogroup" aria-label="보관 방식">
-              {STORAGE_TYPES.map((s) => (
-                <button
-                  type="button"
-                  key={s}
-                  role="radio"
-                  aria-checked={storage === s}
-                  className={`${s} ${storage === s ? 'on' : ''}`}
-                  onClick={() => {
-                    setStorage(s);
-                    setTouched(true);
-                  }}
-                >
-                  {STORAGE_LABEL[s]}
-                </button>
-              ))}
-            </div>
+        <div className="field">
+          <span>보관</span>
+          <div className="seg" role="radiogroup" aria-label="보관 방식">
+            {STORAGE_TYPES.map((s) => (
+              <button
+                type="button"
+                key={s}
+                role="radio"
+                aria-checked={storage === s}
+                className={`${s} ${storage === s ? 'on' : ''}`}
+                onClick={() => {
+                  setStorage(s);
+                  setStorageTouched(true);
+                }}
+              >
+                {STORAGE_LABEL[s]}
+              </button>
+            ))}
           </div>
         </div>
         <button className="primary" disabled={!name.trim()}>

@@ -43,12 +43,23 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
         <label className="switch">
           <input
             type="checkbox"
+            checked={settings.kids}
+            onChange={(e) => dispatch({ type: 'updateSettings', patch: { kids: e.target.checked } })}
+          />
+          <span>
+            <strong>어린이가 있어요</strong>
+            <span className="hint">매운 메뉴는 빼고, 달걀말이·카레·장조림처럼 아이들이 잘 먹는 메뉴를 먼저 넣어요.</span>
+          </span>
+        </label>
+        <label className="switch">
+          <input
+            type="checkbox"
             checked={settings.allowShopping}
             onChange={(e) => dispatch({ type: 'updateSettings', patch: { allowShopping: e.target.checked } })}
           />
           <span>
-            <strong>재료가 모자라면 장볼 재료를 더해 식단 채우기</strong>
-            <span className="hint">냉장고 재료로만 만들 수 있는 메뉴를 먼저 넣고, 그래도 비는 끼니는 2가지까지 사면 되는 메뉴로 채워요. 끄면 냉장고 재료만으로 짜요.</span>
+            <strong>추천 식단 보여주기</strong>
+            <span className="hint">재료를 1~2가지만 사면 만들 수 있는 메뉴를 날마다 추천해요. 제철 메뉴를 먼저 보여 드려요.</span>
           </span>
         </label>
       </section>

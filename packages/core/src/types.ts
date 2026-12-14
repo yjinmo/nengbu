@@ -63,6 +63,10 @@ export interface Recipe {
   months?: number[];
   /** 어울리는 끼니. 없으면 모든 끼니 */
   slots?: MealSlot[];
+  /** 매운 메뉴 (어린이 설정 시 제외) */
+  spicy?: boolean;
+  /** 아이들이 잘 먹는 메뉴 (어린이 설정 시 우선) */
+  kid?: boolean;
 }
 
 export interface PlannedMeal {
@@ -72,6 +76,8 @@ export interface PlannedMeal {
   missing: string[];
   /** 재료 변경으로 자동 교체된 메뉴면 이전 메뉴 id */
   replacedFrom?: string;
+  /** 사용자가 추천 식단에서 고른 메뉴 */
+  chosen?: boolean;
 }
 
 export interface PlanDay {
@@ -90,8 +96,10 @@ export interface Settings {
   slots: MealSlot[];
   /** 보관 경과 일수 기준 (이 일수가 지나면 '오래됨') */
   thresholds: FreshnessThresholds;
-  /** 냉장고 재료만으로 부족하면 재료를 사서 만드는 제철 메뉴도 넣을지 */
+  /** 추천 식단(재료를 조금 사면 만들 수 있는 메뉴) 보여주기 */
   allowShopping: boolean;
+  /** 어린이가 있음: 매운 메뉴 제외, 아이 선호 메뉴 우선 */
+  kids: boolean;
 }
 
 export interface ShoppingItem {
