@@ -64,6 +64,28 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
         </label>
       </section>
 
+      {state.customNames.length > 0 && (
+        <section className="panel">
+          <h2>내가 추가한 재료 이름</h2>
+          <p className="hint">재료 사전에 없던 이름이에요. 재료를 넣을 때 자동완성에 나와요.</p>
+          <ul className="chips wrap">
+            {state.customNames.map((c) => (
+              <li key={c.name} className="chip custom">
+                {c.name}
+                <span className="meta"> {c.category}</span>
+                <button
+                  className="chip-x"
+                  aria-label={`${c.name} 자동완성에서 지우기`}
+                  onClick={() => dispatch({ type: 'removeCustomName', name: c.name })}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="panel">
         <h2>오래된 재료 알림 기준</h2>
         <p className="hint">넣은 날부터 이 일수가 지나면 오래됐다고 알려 드려요. 기준 며칠 전부터는 곧 오래된다고 표시해요.</p>

@@ -25,21 +25,22 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
   const [storage, setStorage] = useState<StorageType>('fridge');
   const [storageTouched, setStorageTouched] = useState(false);
 
-  const guess = guessIngredient(name);
+  const guess = guessIngredient(name, state.customNames);
   /** 전체를 고르면 이름으로 종류를 자동으로 정한다 */
   const finalCategory: Category = category !== '전체' ? category : (guess?.category ?? '기타');
 
-  const names = useMemo(
-    () =>
+  const names = useMemo(() => {
+    const mine = state.customNames.filter((c) => category === '전체' || c.category === category).map((c) => c.name);
+    const base =
       category === '전체'
         ? ALL_NAMES
-        : [...new Set(CATALOG.filter((c) => c.category === category).flatMap((c) => [c.key, ...(c.aliases ?? [])]))],
-    [category],
-  );
+        : CATALOG.filter((c) => c.category === category).flatMap((c) => [c.key, ...(c.aliases ?? [])]);
+    return [...new Set([...mine, ...base])];
+  }, [category, state.customNames]);
 
   const onName = (v: string) => {
     setName(v);
-    const g = guessIngredient(v);
+    const g = guessIngredient(v, state.customNames);
     if (g && !storageTouched) setStorage(g.storage);
   };
 
