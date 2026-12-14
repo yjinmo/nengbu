@@ -6,6 +6,7 @@ import {
   recipeById,
   recommendForWeek,
   allRecipes,
+  normalizeName,
   shoppingFromPlan,
   weekdayKo,
   type MealSlot,
@@ -16,7 +17,7 @@ import {
 import { useMemo, useState } from 'react';
 import { NeedActions } from './NeedActions';
 import { eulReul, formatDate, type ViewProps } from './types';
-import { ArrowLeftRight, BookOpen, ChevronDown, ChevronRight, PackageOpen, CalendarClock, Flame, Heart, Leaf, Lightbulb, Plus, RefreshCw, Repeat, ShoppingBasket, ShoppingCart, Shuffle, Sparkles, X } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Check, CookingPot, ChevronDown, ChevronRight, PackageOpen, CalendarClock, Flame, Heart, Leaf, Lightbulb, Plus, RefreshCw, Repeat, ShoppingBasket, ShoppingCart, Shuffle, Sparkles, X } from 'lucide-react';
 import { ActionSheet } from './ActionSheet';
 import { Ic, SLOT_ICON } from './icons';
 
@@ -59,9 +60,12 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
   const last = plan.days[plan.days.length - 1]!.date;
   const noMeals = plan.days.every((d) => d.meals.length === 0);
 
+  const inCart = (name: string) => state.shopping.some((x) => !x.done && normalizeName(x.name) === normalizeName(name));
+  const allInCart = toBuy.every((x) => inCart(x.name));
   const addAll = () => {
-    toBuy.forEach((s) => dispatch({ type: 'addShopping', name: s.name, forRecipes: s.forRecipes }));
-    notify(`장바구니에 ${toBuy.length}가지를 담았어요.`);
+    const add = toBuy.filter((s) => !inCart(s.name));
+    add.forEach((s) => dispatch({ type: 'addShopping', name: s.name, forRecipes: s.forRecipes }));
+    notify(`장바구니에 ${add.length}가지를 담았어요. 제철·장보기 탭에서 볼 수 있어요.`);
   };
 
   return (
@@ -107,26 +111,39 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
       {toBuy.length > 0 && (
         <section className="panel notice buy">
           <div className="buy-head">
-            <h3 className="icon-head">
-              <Ic as={ShoppingBasket} size={18} />
-              고른 추천 식단에 필요한 재료 {toBuy.length}가지</h3>
-            <button className="secondary" onClick={addAll}>
-              <Ic as={ShoppingCart} />
-              모두 장바구니
-            </button>
+            <span className="buy-ic" aria-hidden>
+              <Ic as={ShoppingBasket} size={22} />
+            </span>
+            <div>
+              <h3>장 볼 재료 {toBuy.length}가지</h3>
+              <p className="buy-sub">고른 추천 식단을 만들려면 필요해요</p>
+            </div>
           </div>
-          <p className="hint">집에 이미 있는 재료는 "이미 있음"을 누르면 냉장고에 들어가요.</p>
-          <ul className="need-list">
+          <ul className="buy-list">
             {toBuy.map((s) => (
               <li key={s.name}>
-                <div>
+                <div className="buy-name">
                   <strong>{s.name}</strong>
-                  <span className="meta"> {s.forRecipes.join(', ')}</span>
+                  <span>
+                    <Ic as={CookingPot} size={13} />
+                    {s.forRecipes.join(', ')}
+                  </span>
                 </div>
                 <NeedActions name={s.name} forRecipes={s.forRecipes} {...{ state, dispatch, notify }} />
               </li>
             ))}
           </ul>
+          {allInCart ? (
+            <p className="buy-done">
+              <Ic as={Check} size={16} /> 모두 장바구니에 담았어요
+            </p>
+          ) : (
+            <button className="primary buy-all" onClick={addAll}>
+              <Ic as={ShoppingCart} size={18} />
+              {toBuy.length > 1 ? `${toBuy.length}가지 모두 장바구니에 담기` : "장바구니에 담기"}
+            </button>
+          )}
+          <p className="hint">집에 이미 있는 재료는 "이미 있음"을 누르면 냉장고에 들어가요.</p>
         </section>
       )}
 
