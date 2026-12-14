@@ -18,7 +18,7 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe }: ViewP
         ) : (
           <ul className="shopping">
             {[...pending, ...done].map((s) => {
-              const storage = guessIngredient(s.name)?.storage ?? 'fridge';
+              const storage = guessIngredient(s.name, state.customNames)?.storage ?? 'fridge';
               return (
                 <li key={s.id} className={s.done ? 'done' : ''}>
                   <label>

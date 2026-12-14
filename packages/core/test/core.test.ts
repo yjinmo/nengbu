@@ -302,3 +302,17 @@ describe('또 먹기', () => {
     expect(s.nextWeek).toEqual([]);
   });
 });
+
+describe('내가 넣은 재료 이름 기억', () => {
+  it('사전에 없는 이름은 자동완성용으로 기억하고 종류·보관도 다음에 채워 준다', async () => {
+    const { guessIngredient } = await import('../src');
+    let s = withFridge([['돼지고기', '육류'], ['그릭요거트', '달걀·유제품'], ['훈제오리', '육류', 'freezer']]);
+    expect(s.customNames.map((c) => c.name)).toEqual(['훈제오리', '그릭요거트']);
+    expect(guessIngredient('훈제 오리', s.customNames)).toEqual({ category: '육류', storage: 'freezer' });
+    // 같은 이름을 다시 넣어도 중복되지 않음
+    s = reduce(s, { type: 'addIngredient', name: '그릭요거트', category: '달걀·유제품', storage: 'fridge' }, env(TODAY));
+    expect(s.customNames).toHaveLength(2);
+    s = reduce(s, { type: 'removeCustomName', name: '그릭요거트' }, env(TODAY));
+    expect(s.customNames.map((c) => c.name)).toEqual(['훈제오리']);
+  });
+});

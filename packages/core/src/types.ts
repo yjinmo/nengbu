@@ -122,4 +122,12 @@ export interface AppState {
   shopping: ShoppingItem[];
   /** 다음 주 식단에 넣을 메뉴 (새 주 식단을 짤 때 반영하고 비움) */
   nextWeek: string[];
+  /** 사용자가 직접 넣은, 재료 사전에 없는 이름 (자동완성에 추가) */
+  customNames: CustomName[];
+}
+
+export interface CustomName {
+  name: string;
+  category: Category;
+  storage: StorageType;
 }

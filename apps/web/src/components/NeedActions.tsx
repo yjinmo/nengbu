@@ -16,7 +16,7 @@ export function NeedActions({
   notify: (msg: string) => void;
 }) {
   const inCart = state.shopping.some((s) => !s.done && normalizeName(s.name) === normalizeName(name));
-  const storage = guessIngredient(name)?.storage ?? 'fridge';
+  const storage = guessIngredient(name, state.customNames)?.storage ?? 'fridge';
   return (
     <div className="need-actions">
       <button

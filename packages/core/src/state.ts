@@ -1,10 +1,11 @@
-import { findCatalogEntry, normalizeName } from './catalog';
+import { CATALOG, findCatalogEntry, normalizeName } from './catalog';
 import { addDays } from './dates';
 import { DEFAULT_THRESHOLDS } from './freshness';
 import { chooseMeal, generatePlan, placeAgain, planCoversDate, replanFrom, swapMeal, type PlanContext } from './planner';
 import { mergeShopping } from './shopping';
 import type {
   AppState,
+  CustomName,
   Category,
   Ingredient,
   ISODate,
@@ -27,7 +28,15 @@ export function defaultSettings(): Settings {
 }
 
 export function initialState(): AppState {
-  return { version: 1, inventory: [], plan: null, settings: defaultSettings(), shopping: [], nextWeek: [] };
+  return {
+    version: 1,
+    inventory: [],
+    plan: null,
+    settings: defaultSettings(),
+    shopping: [],
+    nextWeek: [],
+    customNames: [],
+  };
 }
 
 export type Action =
@@ -45,6 +54,8 @@ export type Action =
   /** 맛있었던 메뉴를 다음 주 식단에 넣기 */
   | { type: 'againNextWeek'; recipeId: string }
   | { type: 'removeNextWeek'; recipeId: string }
+  /** 자동완성에 추가된 내 재료 이름 지우기 */
+  | { type: 'removeCustomName'; name: string }
   /** 끼니 비우기 */
   | { type: 'clearMeal'; date: ISODate; slot: MealSlot }
   | { type: 'updateSettings'; patch: Partial<Settings> }
@@ -81,6 +92,19 @@ function syncPlan(s: AppState, env: ReduceEnv, mode: 'repair' | 'rebuild'): AppS
   return { ...s, plan: replanFrom(s.plan!, ctx, env.today, { keepValid: mode === 'repair' }) };
 }
 
+/** 재료 사전 이름과 정확히 같지 않은 새 이름이면 자동완성용으로 기억 (같은 이름은 종류·보관만 갱신) */
+function rememberName(list: CustomName[], item: Ingredient): CustomName[] {
+  const n = normalizeName(item.name);
+  if (CATALOG_NAMES.has(n)) return list;
+  const entry: CustomName = { name: item.name, category: item.category, storage: item.storage };
+  const rest = list.filter((c) => normalizeName(c.name) !== n);
+  return [entry, ...rest].slice(0, 300);
+}
+
+const CATALOG_NAMES = new Set(
+  CATALOG.flatMap((c) => [c.key, ...(c.aliases ?? [])]).map((x) => normalizeName(x)),
+);
+
 /** 새 주 식단을 짜고, 다음 주에 먹기로 한 메뉴를 넣는다 */
 function newWeek(s: AppState, env: ReduceEnv): AppState {
   const ctx = ctxOf(s, env.recipes);
@@ -93,7 +117,13 @@ function newWeek(s: AppState, env: ReduceEnv): AppState {
 }
 
 /** 이름만으로 재료 종류·보관 방식을 추측 (입력 폼 기본값) */
-export function guessIngredient(name: string): { category: Category; storage: StorageType } | null {
+export function guessIngredient(
+  name: string,
+  customNames: CustomName[] = [],
+): { category: Category; storage: StorageType } | null {
+  const n = normalizeName(name);
+  const custom = n ? customNames.find((c) => normalizeName(c.name) === n) : undefined;
+  if (custom) return { category: custom.category, storage: custom.storage };
   const entry = findCatalogEntry(name);
   return entry ? { category: entry.category, storage: entry.storage } : null;
 }
@@ -118,6 +148,11 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
         ? state
         : { ...state, nextWeek: [...state.nextWeek, action.recipeId] };
 
+    case 'removeCustomName': {
+      const n = normalizeName(action.name);
+      return { ...state, customNames: state.customNames.filter((c) => normalizeName(c.name) !== n) };
+    }
+
     case 'removeNextWeek':
       return { ...state, nextWeek: state.nextWeek.filter((id) => id !== action.recipeId) };
 
@@ -131,7 +166,8 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
         storage: action.storage,
         addedAt: env.today,
       };
-      return syncPlan({ ...state, inventory: [...state.inventory, item] }, env, 'rebuild');
+      const next = syncPlan({ ...state, inventory: [...state.inventory, item] }, env, 'rebuild');
+      return { ...next, customNames: rememberName(state.customNames, item) };
     }
 
     case 'removeIngredient': {
@@ -210,7 +246,7 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
       return { ...state, shopping: state.shopping.filter((i) => !i.done) };
 
     case 'haveIngredient': {
-      const guess = guessIngredient(action.name);
+      const guess = guessIngredient(action.name, state.customNames);
       const next = reduce(
         state,
         {
@@ -228,7 +264,7 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
     case 'shoppingToFridge': {
       const item = state.shopping.find((i) => i.id === action.id);
       if (!item) return state;
-      const guess = guessIngredient(item.name);
+      const guess = guessIngredient(item.name, state.customNames);
       const next = reduce(
         state,
         {
@@ -262,5 +298,6 @@ export function hydrate(raw: unknown): AppState {
     settings,
     shopping: Array.isArray(r.shopping) ? r.shopping : [],
     nextWeek: Array.isArray(r.nextWeek) ? r.nextWeek : [],
+    customNames: Array.isArray(r.customNames) ? r.customNames : [],
   };
 }

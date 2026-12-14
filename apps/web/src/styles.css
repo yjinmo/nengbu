@@ -521,3 +521,6 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .chip-x { border: 0; background: none; color: #fff; font-size: 16px; cursor: pointer; padding: 0 6px; }
 .meal-actions { display: flex; flex-direction: column; align-items: flex-end; }
 .meal-actions .ghost { padding: 4px 8px; }
+.chips.wrap { flex-wrap: wrap; }
+.chip.custom { display: inline-flex; align-items: center; gap: 2px; cursor: default; padding: 4px 4px 4px 12px; color: var(--ink); }
+.chip.custom .chip-x { color: var(--muted); }
