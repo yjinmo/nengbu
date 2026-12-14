@@ -42,6 +42,8 @@ export interface Ingredient {
   storage: StorageType;
   /** 입력한 날짜 (자동 기록) */
   addedAt: ISODate;
+  /** 우선 소진: true/false 는 직접 정한 값, 없으면 금방 상하는 재료일 때 자동 */
+  priority?: boolean;
 }
 
 export const MEAL_SLOTS = ['아침', '점심', '저녁'] as const;

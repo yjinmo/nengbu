@@ -1,5 +1,5 @@
-import { addDays, monthOf } from './dates';
-import { freshnessOf } from './freshness';
+import { addDays, diffDays, monthOf } from './dates';
+import { freshnessOf, isPriority } from './freshness';
 import { buildPantry, missingFor, type Pantry } from './pantry';
 import { isSeasonal, recipeById } from './recipes';
 import type {
@@ -27,10 +27,12 @@ interface History {
   /** 날짜별로 이미 고른 메뉴 */
   byDate: Map<ISODate, string[]>;
   count: Map<string, number>;
+  /** 우선 소진 재료를 앞쪽 날짜에 쓰도록 하는 기준일 */
+  start: ISODate;
 }
 
-function newHistory(): History {
-  return { byDate: new Map(), count: new Map() };
+function newHistory(start: ISODate): History {
+  return { byDate: new Map(), count: new Map(), start };
 }
 
 function remember(h: History, date: ISODate, recipeId: string) {
@@ -96,6 +98,15 @@ function scoreRecipe(
     urgency += weight * Math.min(worst, 1.5);
   }
   score += urgency * 25;
+
+  // 우선 소진 재료(직접 지정했거나 금방 상하는 재료)는 앞쪽 날짜에 먼저 쓴다
+  const offset = Math.max(0, diffDays(history.start, date));
+  let priorityHits = 0;
+  for (const key of used) {
+    const items = pantry.get(key);
+    if (items?.some((i) => isPriority(i, ctx.settings.thresholds))) priorityHits += recipe.ingredients.includes(key) ? 1 : 0.5;
+  }
+  score += priorityHits * Math.max(5, 50 - 12 * offset);
   // 있는 부재료를 많이 쓸수록 가산
   score += (recipe.optional ?? []).filter((k) => pantry.has(k)).length * 3;
 
@@ -144,7 +155,7 @@ function orderedSlots(ctx: PlanContext): MealSlot[] {
 /** startDate 부터 7일치 식단을 새로 만든다 */
 export function generatePlan(ctx: PlanContext, startDate: ISODate): WeeklyPlan {
   const pantry = buildPantry(ctx.inventory);
-  const history = newHistory();
+  const history = newHistory(startDate);
   const days: PlanDay[] = [];
   for (let i = 0; i < PLAN_DAYS; i++) {
     const date = addDays(startDate, i);
@@ -175,7 +186,7 @@ export function replanFrom(
   { keepValid = true }: { keepValid?: boolean } = {},
 ): WeeklyPlan {
   const pantry = buildPantry(ctx.inventory);
-  const history = newHistory();
+  const history = newHistory(fromDate);
   const slots = orderedSlots(ctx);
 
   const days = plan.days.map((day) => {
@@ -232,7 +243,7 @@ export function swapMeal(
   const current = day?.meals.find((m) => m.slot === slot);
   if (!day || !current) return plan;
   const pantry = buildPantry(ctx.inventory);
-  const history = newHistory();
+  const history = newHistory(plan.days[0]!.date);
   for (const d of plan.days)
     for (const m of d.meals) if (!(d.date === date && m.slot === slot)) remember(history, d.date, m.recipeId);
   const others = { ...ctx, recipes: ctx.recipes.filter((r) => r.id !== current.recipeId) };
@@ -265,7 +276,7 @@ export function recommendForDay(
   alreadyShown: string[] = [],
 ): Recommendation[] {
   const pantry = buildPantry(ctx.inventory);
-  const history = newHistory();
+  const history = newHistory(date);
   for (const d of plan.days) for (const m of d.meals) remember(history, d.date, m.recipeId);
   // 다른 날 이미 추천한 메뉴는 뒤로 미뤄 날마다 다른 메뉴가 보이게
   for (const id of alreadyShown) history.count.set(id, (history.count.get(id) ?? 0) + 1);

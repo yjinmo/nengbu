@@ -236,3 +236,33 @@ describe('실온 보관', () => {
     expect(s.settings.thresholds.room.채소).toBe(14);
   });
 });
+
+describe('우선 소진', () => {
+  it('냉장 고기·해산물은 자동으로 우선 소진, 냉동은 아님', async () => {
+    const { isPriority } = await import('../src');
+    const s = withFridge([['돼지고기', '육류'], ['오징어', '해산물'], ['두부', '두부·콩'], ['양파', '채소'], ['고등어', '해산물', 'freezer']]);
+    const p = Object.fromEntries(s.inventory.map((i) => [i.name, isPriority(i, s.settings.thresholds)]));
+    expect(p).toEqual({ 돼지고기: true, 오징어: true, 두부: false, 양파: false, 고등어: false });
+  });
+
+  it('직접 우선 소진으로 지정하면 그 재료를 첫날부터 쓴다', () => {
+    let s = withFridge([['달걀', '달걀·유제품'], ['대파', '채소'], ['양파', '채소'], ['감자', '채소'], ['콩나물', '채소'], ['가지', '채소'], ['시금치', '채소']]);
+    const gaji = s.inventory.find((i) => i.name === '가지')!;
+    s = reduce(s, { type: 'setPriority', id: gaji.id, priority: true }, env(TODAY));
+    expect(s.inventory.find((i) => i.id === gaji.id)!.priority).toBe(true);
+    const uses = (d: number) => s.plan!.days[d]!.meals.some((m) => RECIPES.find((r) => r.id === m.recipeId)!.ingredients.includes('시금치'));
+    // 시금치 우선 지정 → 첫날 사용
+    const spinach = s.inventory.find((i) => i.name === '시금치')!;
+    s = reduce(s, { type: 'setPriority', id: spinach.id, priority: true }, env(TODAY));
+    expect(uses(0)).toBe(true);
+    // 자동으로 되돌리기
+    s = reduce(s, { type: 'setPriority', id: spinach.id, priority: null }, env(TODAY));
+    expect('priority' in s.inventory.find((i) => i.id === spinach.id)!).toBe(false);
+  });
+
+  it('금방 상하는 고기는 첫날에 쓴다', () => {
+    const s = withFridge([['달걀', '달걀·유제품'], ['대파', '채소'], ['양파', '채소'], ['감자', '채소'], ['두부', '두부·콩', 'freezer'], ['소고기', '육류']]);
+    const day0 = s.plan!.days[0]!.meals.map((m) => RECIPES.find((r) => r.id === m.recipeId)!);
+    expect(day0.some((r) => r.ingredients.includes('소고기'))).toBe(true);
+  });
+});

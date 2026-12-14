@@ -91,3 +91,16 @@ export function freshnessAlerts(
     .filter((x) => x.freshness.status !== 'ok')
     .sort((a, b) => b.freshness.ratio - a.freshness.ratio);
 }
+
+/** 이 일수 이하로 보관할 수 있는 재료는 금방 상하는 재료로 보고 자동으로 우선 소진 */
+export const QUICK_SPOIL_DAYS = 3;
+
+/** 금방 상하는 재료인지 (냉장·실온의 고기·해산물·두부 등) */
+export function isQuickSpoil(item: Ingredient, thresholds: FreshnessThresholds): boolean {
+  return limitFor(thresholds, item.storage, item.category) <= QUICK_SPOIL_DAYS;
+}
+
+/** 우선 소진 재료인지: 직접 정했으면 그대로, 아니면 금방 상하는 재료면 자동 */
+export function isPriority(item: Ingredient, thresholds: FreshnessThresholds): boolean {
+  return item.priority ?? isQuickSpoil(item, thresholds);
+}

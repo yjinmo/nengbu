@@ -1,5 +1,6 @@
 import {
   buildPantry,
+  isPriority,
   isSeasonal,
   monthOf,
   recipeById,
@@ -21,6 +22,11 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
   const plan = state.plan;
   const { settings } = state;
   const pantry = useMemo(() => buildPantry(state.inventory), [state.inventory]);
+  const priorityKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const [k, items] of pantry) if (items.some((i) => isPriority(i, settings.thresholds))) keys.add(k);
+    return keys;
+  }, [pantry, settings.thresholds]);
   const toBuy = shoppingFromPlan(plan, RECIPES, today);
   const slots = SLOT_ORDER.filter((s) => settings.slots.includes(s));
 
@@ -125,6 +131,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                         date={day.date}
                         past={past}
                         have={(k) => pantry.has(k)}
+                        priority={(k) => priorityKeys.has(k)}
                         onSwap={() => dispatch({ type: 'swapMeal', date: day.date, slot })}
                         onClear={() => dispatch({ type: 'clearMeal', date: day.date, slot })}
                         onOpen={() => showRecipe(m.recipeId)}
@@ -187,6 +194,7 @@ function Meal({
   date,
   past,
   have,
+  priority,
   onSwap,
   onClear,
   onOpen,
@@ -195,6 +203,7 @@ function Meal({
   date: string;
   past: boolean;
   have: (key: string) => boolean;
+  priority: (key: string) => boolean;
   onSwap: () => void;
   onClear: () => void;
   onOpen: () => void;
@@ -215,10 +224,16 @@ function Meal({
           </button>
           {meal.chosen && <span className="tag reco">추천</span>}
           {isSeasonal(recipe, monthOf(date)) && <span className="tag season">제철</span>}
+          {used.some(priority) && <span className="tag prio-tag">우선 소진</span>}
           {prev && <span className="tag changed">{prev.name} 대신</span>}
         </div>
         <p className="meta">
-          {used.join(', ')}
+          {used.map((k, i) => (
+            <span key={k}>
+              {i > 0 && ', '}
+              {priority(k) ? <b className="prio-ing">{k}</b> : k}
+            </span>
+          ))}
           {meal.missing.length > 0 && <span className="missing"> · 사야 함: {meal.missing.join(', ')}</span>}
         </p>
       </div>

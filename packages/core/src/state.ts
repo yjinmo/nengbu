@@ -33,6 +33,8 @@ export type Action =
   | { type: 'ensurePlan' }
   | { type: 'addIngredient'; name: string; category: Category; storage: StorageType }
   | { type: 'removeIngredient'; id: string }
+  /** 우선 소진 지정 (null 이면 자동으로 되돌림) */
+  | { type: 'setPriority'; id: string; priority: boolean | null }
   | { type: 'regeneratePlan' }
   | { type: 'swapMeal'; date: ISODate; slot: MealSlot }
   /** 추천 식단을 골라 끼니에 넣기 */
@@ -107,6 +109,15 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
       if (!state.inventory.some((i) => i.id === action.id)) return state;
       const inventory = state.inventory.filter((i) => i.id !== action.id);
       return syncPlan({ ...state, inventory }, env, 'repair');
+    }
+
+    case 'setPriority': {
+      const inventory = state.inventory.map((i) => {
+        if (i.id !== action.id) return i;
+        const { priority: _old, ...rest } = i;
+        return action.priority === null ? rest : { ...rest, priority: action.priority };
+      });
+      return syncPlan({ ...state, inventory }, env, 'rebuild');
     }
 
     case 'regeneratePlan':

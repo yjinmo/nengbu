@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   findCatalogEntry,
   freshnessOf,
+  isPriority,
   guessIngredient,
   STORAGE_LABEL,
   STORAGE_PLACE,
@@ -50,6 +51,8 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
     setName('');
     setStorageTouched(false);
   };
+
+  const priorityItems = state.inventory.filter((i) => isPriority(i, state.settings.thresholds));
 
   const remove = (item: Ingredient) => {
     const next = dispatch({ type: 'removeIngredient', id: item.id });
@@ -121,6 +124,16 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
         <p className="hint">넣은 날짜({formatDate(today)})가 자동으로 기록돼요.</p>
       </form>
 
+      {priorityItems.length > 0 && (
+        <div className="panel prio-summary">
+          <p>
+            <strong>우선 소진 {priorityItems.length}가지</strong>
+            <span className="meta"> {priorityItems.map((i) => i.name).join(', ')}</span>
+          </p>
+          <p className="hint">고기·해산물처럼 금방 상하는 재료는 자동으로 우선 소진돼요. 재료 옆 버튼으로 직접 정할 수도 있어요.</p>
+        </div>
+      )}
+
       {state.inventory.length === 0 ? (
         <div className="empty">
           <p>냉장고가 비어 있어요.</p>
@@ -128,7 +141,16 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
         </div>
       ) : (
         STORAGE_TYPES.map((s) => (
-          <Shelf key={s} storage={s} {...{ state, today }} onRemove={remove} />
+          <Shelf
+            key={s}
+            storage={s}
+            {...{ state, today }}
+            onRemove={remove}
+            onPriority={(item, on) => {
+              dispatch({ type: 'setPriority', id: item.id, priority: on });
+              notify(on ? `${eulReul(item.name)} 우선 소진 재료로 정했어요. 앞쪽 날짜 식단에 먼저 넣어요.` : `${item.name}의 우선 소진을 해제했어요.`);
+            }}
+          />
         ))
       )}
     </div>
@@ -140,18 +162,24 @@ function Shelf({
   state,
   today,
   onRemove,
+  onPriority,
 }: {
   storage: StorageType;
   state: ViewProps['state'];
   today: string;
   onRemove: (i: Ingredient) => void;
+  onPriority: (i: Ingredient, on: boolean) => void;
 }) {
   const items = useMemo(
     () =>
       state.inventory
         .filter((i) => i.storage === storage)
-        .map((item) => ({ item, f: freshnessOf(item, today, state.settings.thresholds) }))
-        .sort((a, b) => b.f.ratio - a.f.ratio),
+        .map((item) => ({
+          item,
+          f: freshnessOf(item, today, state.settings.thresholds),
+          prio: isPriority(item, state.settings.thresholds),
+        }))
+        .sort((a, b) => Number(b.prio) - Number(a.prio) || b.f.ratio - a.f.ratio),
     [state.inventory, state.settings.thresholds, storage, today],
   );
   if (items.length === 0) return null;
@@ -161,10 +189,18 @@ function Shelf({
         {STORAGE_LABEL[storage]} <span className="count">{items.length}</span>
       </h2>
       <ul>
-        {items.map(({ item, f }) => (
+        {items.map(({ item, f, prio }) => (
           <li key={item.id} className={`item ${f.status}`}>
             <div className="item-main">
               <strong>{item.name}</strong>
+              <button
+                className={`prio ${prio ? 'on' : ''}`}
+                aria-pressed={prio}
+                onClick={() => onPriority(item, !prio)}
+                title={prio ? '누르면 우선 소진을 해제해요' : '누르면 우선 소진 재료로 정해요'}
+              >
+                {prio ? (item.priority === undefined ? '우선 소진 · 자동' : '우선 소진') : '우선 소진으로'}
+              </button>
               <span className="meta">
                 {item.category}
                 {!findCatalogEntry(item.name) && ' · 식단에 아직 안 쓰는 재료'}
