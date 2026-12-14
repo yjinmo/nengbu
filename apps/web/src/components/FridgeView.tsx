@@ -15,6 +15,8 @@ import {
   type StorageType,
 } from '@nengbu/core';
 import { eulReul, formatDate, type ViewProps } from './types';
+import { CalendarPlus, Flame, Heart, Plus, Trash2 } from 'lucide-react';
+import { CATEGORY_ICON, Ic, STORAGE_ICON } from './icons';
 
 const ALL_NAMES = [...new Set(CATALOG.flatMap((c) => [c.key, ...(c.aliases ?? [])]))];
 
@@ -72,7 +74,10 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
   return (
     <div className="stack">
       <form className="panel add" onSubmit={add}>
-        <h2>재료 넣기</h2>
+        <h2 className="icon-head">
+          <Ic as={Plus} size={20} />
+          재료 넣기
+        </h2>
         <label className="field">
           <span>종류</span>
           <select value={category} onChange={(e) => setCategory(e.target.value as CategoryFilter)}>
@@ -115,21 +120,26 @@ export function FridgeView({ state, today, dispatch, notify }: ViewProps) {
                   setStorageTouched(true);
                 }}
               >
+                <Ic as={STORAGE_ICON[s]} />
                 {STORAGE_LABEL[s]}
               </button>
             ))}
           </div>
         </div>
         <button className="primary" disabled={!name.trim()}>
+          <Ic as={Plus} size={18} />
           넣기
         </button>
-        <p className="hint">넣은 날짜({formatDate(today)})가 자동으로 기록돼요.</p>
+        <p className="hint">
+          <Ic as={CalendarPlus} size={14} /> 넣은 날짜({formatDate(today)})가 자동으로 기록돼요.</p>
       </form>
 
       {priorityItems.length > 0 && (
         <div className="panel prio-summary">
           <p>
-            <strong>우선 소진 {priorityItems.length}가지</strong>
+            <strong>
+              <Ic as={Flame} /> 우선 소진 {priorityItems.length}가지
+            </strong>
             <span className="meta"> {priorityItems.map((i) => i.name).join(', ')}</span>
           </p>
           <p className="hint">고기·해산물처럼 금방 상하는 재료는 자동으로 우선 소진돼요. 재료 옆 버튼으로 직접 정할 수도 있어요.</p>
@@ -194,7 +204,8 @@ function Shelf({
   if (items.length === 0) return null;
   return (
     <section className={`shelf ${storage}`}>
-      <h2>
+      <h2 className="icon-head">
+        <Ic as={STORAGE_ICON[storage]} size={18} />
         {STORAGE_LABEL[storage]} <span className="count">{items.length}</span>
       </h2>
       <ul>
@@ -208,7 +219,8 @@ function Shelf({
                 aria-pressed={isLiked(item.name, state.settings.liked)}
                 onClick={() => onLike(item)}
               >
-                {isLiked(item.name, state.settings.liked) ? '♥ 좋아해요' : '♡ 좋아요'}
+                <Ic as={Heart} size={14} fill={isLiked(item.name, state.settings.liked) ? 'currentColor' : 'none'} />
+                {isLiked(item.name, state.settings.liked) ? '좋아해요' : '좋아요'}
               </button>
               <button
                 className={`prio ${prio ? 'on' : ''}`}
@@ -216,11 +228,12 @@ function Shelf({
                 onClick={() => onPriority(item, !prio)}
                 title={prio ? '누르면 우선 소진을 해제해요' : '누르면 우선 소진 재료로 정해요'}
               >
+                <Ic as={Flame} size={14} />
                 {prio ? (item.priority === undefined ? '우선 소진 · 자동' : '우선 소진') : '우선 소진으로'}
               </button>
               </span>
               <span className="meta">
-                {item.category}
+                <Ic as={CATEGORY_ICON[item.category]} size={14} className="ic cat-ic" /> {item.category}
                 {!findCatalogEntry(item.name) && ' · 식단에 아직 안 쓰는 재료'}
               </span>
             </div>
@@ -235,6 +248,7 @@ function Shelf({
               </span>
             </div>
             <button className="ghost" onClick={() => onRemove(item)} aria-label={`${item.name} 빼기`}>
+              <Ic as={Trash2} size={15} />
               빼기
             </button>
           </li>
