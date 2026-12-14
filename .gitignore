@@ -4,3 +4,4 @@ dist
 *.log
 apps/web/android
 apps/web/ios
+apps/web/public/ocr/

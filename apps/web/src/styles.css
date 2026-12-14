@@ -659,3 +659,20 @@ button .ic, a .ic { margin-right: 4px; }
 }
 .photo-zoom img { max-width: 100%; height: auto; }
 .photo-zoom .ghost { position: fixed; top: 12px; right: 12px; color: #fff; background: rgba(0, 0, 0, 0.4); }
+.check-line { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.check-line input { width: 18px; height: 18px; accent-color: #6b3fa0; }
+.field .check-line input { width: 18px; }
+.kit-text {
+  white-space: pre-wrap;
+  background: #f7f2fb;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+}
+.kit-text-input { font-size: 15px; line-height: 1.6; }
+.ocr-progress { display: grid; gap: 6px; font-size: 14px; color: #6b3fa0; }
+.ocr-progress .bar { height: 6px; background: #efe6f7; border-radius: 3px; overflow: hidden; }
+.ocr-progress .bar i { display: block; height: 100%; background: #6b3fa0; transition: width 0.3s; }
+.ocr-btn { justify-self: stretch; }

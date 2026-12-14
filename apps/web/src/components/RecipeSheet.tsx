@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { buildPantry, recipeById, recipeDetail, RECIPES, type AppState } from '@nengbu/core';
 import { NeedActions } from './NeedActions';
-import { Camera, ImagePlus, Trash2, Baby, CirclePlay, CirclePlus, CookingPot, Droplet, ExternalLink, NotebookPen, ShoppingBasket, X } from 'lucide-react';
+import { Camera, Check, ImagePlus, Pencil, ScanText, Trash2, Baby, CirclePlay, CirclePlus, CookingPot, Droplet, ExternalLink, NotebookPen, ShoppingBasket, X } from 'lucide-react';
 import { Ic } from './icons';
 import type { Dispatch } from './types';
 import { useKitPhotos } from '../kitPhotos';
@@ -125,14 +125,75 @@ export function RecipeSheet({
 /** 밀키트 조리법: 등록한 사진을 보여 주고, 여기서 더 올리거나 지울 수 있다 */
 function KitRecipe({
   photos,
+  text,
+  ocr,
   add,
   remove,
+  saveText,
+  readText,
   notify,
 }: ReturnType<typeof useKitPhotos> & { notify: (msg: string) => void }) {
   const [zoom, setZoom] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const read = () =>
+    readText()
+      .then((t) => notify(t ? '조리법 글자를 저장했어요.' : '사진에서 글자를 찾지 못했어요. 글자가 잘 보이게 다시 찍어 보세요.'))
+      .catch(() => notify('글자를 읽지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'));
   return (
     <>
+      {(text || editing || ocr !== null) && (
+        <>
+          <h3 className="icon-head">
+            <Ic as={ScanText} size={17} />
+            조리법 글자
+          </h3>
+          {ocr !== null ? (
+            <div className="ocr-progress" role="status">
+              <span>사진 글자를 읽고 있어요… {Math.round(ocr * 100)}%</span>
+              <div className="bar">
+                <i style={{ width: `${Math.max(4, ocr * 100)}%` }} />
+              </div>
+            </div>
+          ) : editing ? (
+            <div className="memo-edit">
+              <textarea className="memo-input kit-text-input" rows={10} value={draft} onChange={(e) => setDraft(e.target.value)} />
+              <div className="row-end">
+                <button className="mini" onClick={() => setEditing(false)}>
+                  취소
+                </button>
+                <button
+                  className="mini have"
+                  onClick={() => {
+                    saveText(draft).then(() => notify(draft.trim() ? '조리법 글자를 고쳤어요.' : '조리법 글자를 지웠어요.'));
+                    setEditing(false);
+                  }}
+                >
+                  <Ic as={Check} size={14} />
+                  저장
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="kit-text">{text}</p>
+              <div className="row-end">
+                <button
+                  className="mini"
+                  onClick={() => {
+                    setDraft(text);
+                    setEditing(true);
+                  }}
+                >
+                  <Ic as={Pencil} size={14} />
+                  고치기
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
       <h3 className="icon-head">
         <Ic as={CookingPot} size={17} />
         조리법 사진
@@ -174,6 +235,12 @@ function KitRecipe({
           ))}
         </ul>
       )}
+      {photos.length > 0 && ocr === null && !editing && (
+        <button className="secondary ocr-btn" onClick={read}>
+          <Ic as={ScanText} />
+          {text ? '사진 글자 다시 읽기 (지금 글자를 바꿔요)' : '사진 글자를 텍스트로 바꾸기'}
+        </button>
+      )}
       <label className="photo-pick">
         <Ic as={photos.length ? ImagePlus : Camera} size={18} />
         {photos.length ? '사진 더 올리기' : '조리법 사진 올리기'}
@@ -186,7 +253,7 @@ function KitRecipe({
             e.target.value = '';
             if (files.length)
               add(files)
-                .then((n) => notify(`조리법 사진 ${n}장을 올렸어요.`))
+                .then((saved) => notify(`조리법 사진 ${saved.length}장을 올렸어요.`))
                 .catch(() => notify('사진을 저장하지 못했어요. 다시 시도해 주세요.'));
           }}
         />
