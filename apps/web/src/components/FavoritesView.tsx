@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { recipeById, RECIPES, weekdayKo, type Favorite } from '@nengbu/core';
-import { CalendarCheck, CalendarClock, CalendarDays, CalendarPlus, CalendarX, Check, NotebookPen, Pencil, Repeat, Trash2 } from 'lucide-react';
+import { Ellipsis, CalendarCheck, CalendarClock, CalendarDays, CalendarPlus, CalendarX, Check, NotebookPen, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { Ic } from './icons';
+import { ActionSheet } from './ActionSheet';
 import { eulReul, formatDate, type ViewProps } from './types';
 
 export function FavoritesView({ state, today, dispatch, notify, goTo, showRecipe }: ViewProps) {
@@ -102,7 +103,7 @@ function FavoriteCard({
   const recipe = recipeById(RECIPES, fav.recipeId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(fav.memo);
-  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [more, setMore] = useState(false);
   if (!recipe) return null;
 
   return (
@@ -173,39 +174,32 @@ function FavoriteCard({
           <Ic as={CalendarPlus} />
           이번 주에 넣기
         </button>
-        <button className="mini" onClick={onNextWeek}>
-          <Ic as={inNextWeek ? CalendarX : CalendarClock} size={14} />
-          {inNextWeek ? '다음 주 취소' : '다음 주에 넣기'}
+        <button className="ghost more-btn" onClick={() => setMore(true)} aria-label={`${recipe.name} 더보기`}>
+          <Ic as={Ellipsis} size={20} style={{ margin: 0 }} />
         </button>
-        {!editing && (
-          <button
-            className="mini"
-            onClick={() => {
-              setDraft(fav.memo);
-              setEditing(true);
-            }}
-          >
-            <Ic as={Pencil} size={14} />
-            메모 수정
-          </button>
-        )}
-        {confirmRemove ? (
-          <>
-            <button className="mini danger" onClick={onRemove}>
-              <Ic as={Trash2} size={14} />
-              정말 삭제
-            </button>
-            <button className="mini" onClick={() => setConfirmRemove(false)}>
-              취소
-            </button>
-          </>
-        ) : (
-          <button className="mini" onClick={() => setConfirmRemove(true)}>
-            <Ic as={Trash2} size={14} />
-            삭제
-          </button>
-        )}
       </div>
+      {more && (
+        <ActionSheet
+          title={recipe.name}
+          onClose={() => setMore(false)}
+          actions={[
+            {
+              icon: inNextWeek ? CalendarX : CalendarClock,
+              label: inNextWeek ? '다음 주 넣기 취소' : '다음 주에 넣기',
+              onSelect: onNextWeek,
+            },
+            {
+              icon: Pencil,
+              label: fav.memo ? '메모 고치기' : '메모 남기기',
+              onSelect: () => {
+                setDraft(fav.memo);
+                setEditing(true);
+              },
+            },
+            { icon: Trash2, label: '또 먹기에서 지우기', tone: 'danger', onSelect: onRemove },
+          ]}
+        />
+      )}
     </li>
   );
 }
