@@ -497,3 +497,27 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .prio-summary strong { color: var(--old); }
 .tag.prio-tag { background: var(--old-soft); color: var(--old); }
 .prio-ing { color: var(--old); font-weight: 600; }
+
+/* 또 먹기 */
+.tag.again { background: var(--freezer-soft); color: var(--freezer); }
+.again-btn { color: var(--freezer); }
+.again-menu {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--freezer-soft);
+}
+.again-menu .hint { width: 100%; }
+.again-menu .mini.have { background: var(--freezer); border-color: var(--freezer); }
+.day.past { opacity: 0.7; }
+.next-week { background: var(--freezer-soft); gap: 6px; }
+.next-week strong { color: var(--freezer); }
+.next-week .chips { flex-wrap: wrap; }
+.next-week .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--freezer); border-color: var(--freezer); cursor: default; padding: 4px 6px 4px 14px; }
+.chip-x { border: 0; background: none; color: #fff; font-size: 16px; cursor: pointer; padding: 0 6px; }
+.meal-actions { display: flex; flex-direction: column; align-items: flex-end; }
+.meal-actions .ghost { padding: 4px 8px; }

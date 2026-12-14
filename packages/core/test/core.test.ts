@@ -266,3 +266,39 @@ describe('우선 소진', () => {
     expect(day0.some((r) => r.ingredients.includes('소고기'))).toBe(true);
   });
 });
+
+describe('또 먹기', () => {
+  const fridge: Array<[string, Category, StorageType?]> = [
+    ['김치', '김치·반찬'], ['돼지고기', '육류'], ['달걀', '달걀·유제품'], ['대파', '채소'], ['양파', '채소'], ['두부', '두부·콩'], ['감자', '채소'],
+  ];
+  it('이번 주에 또: 오늘 이후 날짜에 한 번 더 넣고, 전날·다음 날은 피한다', () => {
+    let s = withFridge(fridge);
+    const meal = s.plan!.days[0]!.meals[1]!;
+    s = reduce(s, { type: 'againThisWeek', recipeId: meal.recipeId }, env(TODAY));
+    const placed = s.plan!.days.flatMap((d) => d.meals.map((m) => ({ d: d.date, m }))).filter((x) => x.m.again);
+    expect(placed).toHaveLength(1);
+    expect(placed[0]!.m).toMatchObject({ recipeId: meal.recipeId, chosen: true });
+    expect(placed[0]!.d > TODAY).toBe(true);
+    const idx = s.plan!.days.findIndex((d) => d.date === placed[0]!.d);
+    for (const j of [idx - 1, idx + 1]) {
+      const d = s.plan!.days[j];
+      if (d) expect(d.meals.map((m) => m.recipeId)).not.toContain(meal.recipeId);
+    }
+  });
+
+  it('다음 주에도: 새 주 식단을 짤 때 들어가고 목록은 비워진다', () => {
+    let s = withFridge(fridge);
+    s = reduce(s, { type: 'againNextWeek', recipeId: 'japchae' }, env(TODAY));
+    s = reduce(s, { type: 'againNextWeek', recipeId: 'japchae' }, env(TODAY));
+    expect(s.nextWeek).toEqual(['japchae']);
+    // 이번 주에는 영향 없음
+    expect(s.plan!.days.flatMap((d) => d.meals).some((m) => m.recipeId === 'japchae' && m.again)).toBe(false);
+    const nextWeekStart = addDays(TODAY, 7);
+    s = reduce(s, { type: 'ensurePlan' }, env(nextWeekStart));
+    expect(s.plan!.startDate).toBe(nextWeekStart);
+    const m = s.plan!.days.flatMap((d) => d.meals).find((x) => x.recipeId === 'japchae')!;
+    expect(m).toMatchObject({ again: true, chosen: true });
+    expect(m.missing.length).toBeGreaterThan(0); // 당면·시금치·당근은 사야 함
+    expect(s.nextWeek).toEqual([]);
+  });
+});

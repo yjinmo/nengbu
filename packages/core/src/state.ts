@@ -1,6 +1,7 @@
 import { findCatalogEntry, normalizeName } from './catalog';
+import { addDays } from './dates';
 import { DEFAULT_THRESHOLDS } from './freshness';
-import { chooseMeal, generatePlan, planCoversDate, replanFrom, swapMeal, type PlanContext } from './planner';
+import { chooseMeal, generatePlan, placeAgain, planCoversDate, replanFrom, swapMeal, type PlanContext } from './planner';
 import { mergeShopping } from './shopping';
 import type {
   AppState,
@@ -26,7 +27,7 @@ export function defaultSettings(): Settings {
 }
 
 export function initialState(): AppState {
-  return { version: 1, inventory: [], plan: null, settings: defaultSettings(), shopping: [] };
+  return { version: 1, inventory: [], plan: null, settings: defaultSettings(), shopping: [], nextWeek: [] };
 }
 
 export type Action =
@@ -39,6 +40,11 @@ export type Action =
   | { type: 'swapMeal'; date: ISODate; slot: MealSlot }
   /** 추천 식단을 골라 끼니에 넣기 */
   | { type: 'chooseMeal'; date: ISODate; slot: MealSlot; recipeId: string }
+  /** 맛있었던 메뉴를 이번 주 식단에 한 번 더 */
+  | { type: 'againThisWeek'; recipeId: string }
+  /** 맛있었던 메뉴를 다음 주 식단에 넣기 */
+  | { type: 'againNextWeek'; recipeId: string }
+  | { type: 'removeNextWeek'; recipeId: string }
   /** 끼니 비우기 */
   | { type: 'clearMeal'; date: ISODate; slot: MealSlot }
   | { type: 'updateSettings'; patch: Partial<Settings> }
@@ -71,8 +77,19 @@ const ctxOf = (s: AppState, recipes: Recipe[]): PlanContext => ({
  */
 function syncPlan(s: AppState, env: ReduceEnv, mode: 'repair' | 'rebuild'): AppState {
   const ctx = ctxOf(s, env.recipes);
-  if (!planCoversDate(s.plan, env.today)) return { ...s, plan: generatePlan(ctx, env.today) };
+  if (!planCoversDate(s.plan, env.today)) return newWeek(s, env);
   return { ...s, plan: replanFrom(s.plan!, ctx, env.today, { keepValid: mode === 'repair' }) };
+}
+
+/** 새 주 식단을 짜고, 다음 주에 먹기로 한 메뉴를 넣는다 */
+function newWeek(s: AppState, env: ReduceEnv): AppState {
+  const ctx = ctxOf(s, env.recipes);
+  let plan = generatePlan(ctx, env.today);
+  for (const id of s.nextWeek) {
+    const placed = placeAgain(plan, ctx, id, addDays(env.today, -1));
+    if (placed) plan = placed.plan;
+  }
+  return { ...s, plan, nextWeek: [] };
 }
 
 /** 이름만으로 재료 종류·보관 방식을 추측 (입력 폼 기본값) */
@@ -88,9 +105,21 @@ export function guessIngredient(name: string): { category: Category; storage: St
 export function reduce(state: AppState, action: Action, env: ReduceEnv): AppState {
   switch (action.type) {
     case 'ensurePlan':
-      return planCoversDate(state.plan, env.today)
+      return planCoversDate(state.plan, env.today) ? state : newWeek(state, env);
+
+    case 'againThisWeek': {
+      if (!state.plan) return state;
+      const placed = placeAgain(state.plan, ctxOf(state, env.recipes), action.recipeId, env.today);
+      return placed ? { ...state, plan: placed.plan } : state;
+    }
+
+    case 'againNextWeek':
+      return state.nextWeek.includes(action.recipeId)
         ? state
-        : { ...state, plan: generatePlan(ctxOf(state, env.recipes), env.today) };
+        : { ...state, nextWeek: [...state.nextWeek, action.recipeId] };
+
+    case 'removeNextWeek':
+      return { ...state, nextWeek: state.nextWeek.filter((id) => id !== action.recipeId) };
 
     case 'addIngredient': {
       const name = action.name.trim();
@@ -232,5 +261,6 @@ export function hydrate(raw: unknown): AppState {
     plan: r.plan ?? null,
     settings,
     shopping: Array.isArray(r.shopping) ? r.shopping : [],
+    nextWeek: Array.isArray(r.nextWeek) ? r.nextWeek : [],
   };
 }

@@ -12,7 +12,7 @@ import {
   type PlannedMeal,
   type Recommendation,
 } from '@nengbu/core';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { NeedActions } from './NeedActions';
 import { eulReul, formatDate, type ViewProps } from './types';
 
@@ -107,6 +107,29 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
         </section>
       )}
 
+      {state.nextWeek.length > 0 && (
+        <div className="panel next-week">
+          <p>
+            <strong>다음 주에 또 먹을 메뉴</strong>
+          </p>
+          <ul className="chips">
+            {state.nextWeek.map((id) => (
+              <li key={id} className="chip on">
+                {recipeById(RECIPES, id)?.name ?? id}
+                <button
+                  className="chip-x"
+                  aria-label="다음 주 목록에서 빼기"
+                  onClick={() => dispatch({ type: 'removeNextWeek', recipeId: id })}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">{formatDate(last)} 다음 날부터 짜는 새 식단에 들어가요.</p>
+        </div>
+      )}
+
       <ol className="week">
         {plan.days.map((day) => {
           const past = day.date < today;
@@ -135,6 +158,31 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
                         onSwap={() => dispatch({ type: 'swapMeal', date: day.date, slot })}
                         onClear={() => dispatch({ type: 'clearMeal', date: day.date, slot })}
                         onOpen={() => showRecipe(m.recipeId)}
+                        canAgain={day.date <= today}
+                        inNextWeek={state.nextWeek.includes(m.recipeId)}
+                        onAgain={(thisWeek, nextWeek) => {
+                          const recipeName = recipeById(RECIPES, m.recipeId)?.name ?? '';
+                          const msgs: string[] = [];
+                          let current = state;
+                          if (thisWeek) {
+                            const before = countAgain(current.plan, m.recipeId);
+                            current = dispatch({ type: 'againThisWeek', recipeId: m.recipeId });
+                            const placed = current.plan?.days.find((d) =>
+                              d.meals.some((x) => x.again && x.recipeId === m.recipeId),
+                            );
+                            if (countAgain(current.plan, m.recipeId) > before && placed) {
+                              const slot = placed.meals.find((x) => x.again && x.recipeId === m.recipeId)!.slot;
+                              msgs.push(`이번 주 ${formatDate(placed.date)} ${slot}에 넣었어요`);
+                            } else {
+                              msgs.push('이번 주에는 넣을 자리가 없어요');
+                            }
+                          }
+                          if (nextWeek) {
+                            if (!current.nextWeek.includes(m.recipeId)) dispatch({ type: 'againNextWeek', recipeId: m.recipeId });
+                            msgs.push('다음 주 식단에도 넣을게요');
+                          }
+                          notify(`${recipeName}: ${msgs.join(', ')}.`);
+                        }}
                       />
                     ) : (
                       <li key={slot} className="meal empty-slot">
@@ -198,6 +246,9 @@ function Meal({
   onSwap,
   onClear,
   onOpen,
+  canAgain,
+  inNextWeek,
+  onAgain,
 }: {
   meal: PlannedMeal;
   date: string;
@@ -207,7 +258,11 @@ function Meal({
   onSwap: () => void;
   onClear: () => void;
   onOpen: () => void;
+  canAgain: boolean;
+  inNextWeek: boolean;
+  onAgain: (thisWeek: boolean, nextWeek: boolean) => void;
 }) {
+  const [againOpen, setAgainOpen] = useState(false);
   const recipe = recipeById(RECIPES, meal.recipeId);
   if (!recipe) return null;
   const prev = meal.replacedFrom ? recipeById(RECIPES, meal.replacedFrom) : undefined;
@@ -222,7 +277,12 @@ function Meal({
           <button className="link" onClick={onOpen}>
             {recipe.name}
           </button>
-          {meal.chosen && <span className="tag reco">추천</span>}
+          {meal.again ? (
+            <span className="tag again">또 먹기</span>
+          ) : (
+            meal.chosen && <span className="tag reco">추천</span>
+          )}
+          {inNextWeek && <span className="tag again">다음 주에도</span>}
           {isSeasonal(recipe, monthOf(date)) && <span className="tag season">제철</span>}
           {used.some(priority) && <span className="tag prio-tag">우선 소진</span>}
           {prev && <span className="tag changed">{prev.name} 대신</span>}
@@ -237,6 +297,16 @@ function Meal({
           {meal.missing.length > 0 && <span className="missing"> · 사야 함: {meal.missing.join(', ')}</span>}
         </p>
       </div>
+      <div className="meal-actions">
+      {canAgain ? (
+        <button
+          className="ghost again-btn"
+          aria-expanded={againOpen}
+          onClick={() => setAgainOpen((v) => !v)}
+        >
+          또 먹기
+        </button>
+      ) : null}
       {!past && (
         <button
           className="ghost"
@@ -246,6 +316,37 @@ function Meal({
           {meal.chosen ? '빼기' : '바꾸기'}
         </button>
       )}
+      </div>
+      {againOpen && (
+        <div className="again-menu" role="group" aria-label="또 먹기">
+          <span className="hint">맛있었다면 언제 또 먹을까요?</span>
+          {(
+            [
+              ['이번 주만', true, false],
+              ['다음 주만', false, true],
+              ['둘 다', true, true],
+            ] as const
+          ).map(([label, thisWeek, nextWeek]) => (
+            <button
+              key={label}
+              className="mini have"
+              onClick={() => {
+                onAgain(thisWeek, nextWeek);
+                setAgainOpen(false);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          <button className="mini" onClick={() => setAgainOpen(false)}>
+            괜찮아요
+          </button>
+        </div>
+      )}
     </li>
   );
+}
+
+function countAgain(plan: { days: { meals: PlannedMeal[] }[] } | null, recipeId: string): number {
+  return plan ? plan.days.flatMap((d) => d.meals).filter((m) => m.again && m.recipeId === recipeId).length : 0;
 }
