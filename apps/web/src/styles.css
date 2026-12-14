@@ -932,3 +932,18 @@ button .ic, a .ic { margin-right: 4px; }
 .shelf .section-title .count { color: var(--muted); }
 .day.today { color: var(--ink); font-size: inherit; margin-top: 0; }
 .swipe-front { touch-action: pan-y; }
+
+/* 밀키트·주재료 강조 */
+.main-ing {
+  font-weight: 700;
+  color: var(--ink);
+  background: linear-gradient(transparent 58%, rgba(46, 139, 125, 0.22) 58%);
+  padding: 0 1px;
+}
+.prio-ing.main-ing { color: var(--old); background: linear-gradient(transparent 58%, rgba(192, 57, 43, 0.18) 58%); }
+.kit-ing { display: inline-flex; align-items: center; gap: 3px; color: #6b3fa0; font-weight: 700; }
+.meal.kit-meal .meal-btn { background: #f8f3fc; box-shadow: inset 3px 0 0 #a77fd1; }
+.meal.kit-meal .meal-btn:active { background: #efe6f7; }
+.swipe-front .item.kit-item { background: #f8f3fc; }
+.swipe-front .item.kit-item .meta { color: #6b3fa0; }
+.swipe-front .item.kit-item strong { color: #4f2b7d; }

@@ -410,7 +410,7 @@ function MealRow({
             : null;
   const isLikedMeal = recipe.ingredients.some((k) => liked.includes(k));
   return (
-    <li className={`meal ${prev ? 'changed' : ''} ${meal.chosen ? 'chosen' : ''}`}>
+    <li className={`meal ${prev ? 'changed' : ''} ${meal.chosen ? 'chosen' : ''} ${isKit ? 'kit-meal' : ''}`}>
       <button className="meal-btn" onClick={onOpen}>
         <span className="slot">
           <Ic as={SLOT_ICON[meal.slot]} size={18} />
@@ -438,10 +438,20 @@ function MealRow({
               used.map((k, i) => (
                 <span key={k}>
                   {i > 0 && ', '}
-                  {priority(k) ? <b className="prio-ing">{k}</b> : k}
+                  {priority(k) ? (
+                    <b className={`prio-ing ${k === recipe.ingredients[0] ? 'main-ing' : ''}`}>{k}</b>
+                  ) : k === recipe.ingredients[0] ? (
+                    <b className="main-ing">{k}</b>
+                  ) : (
+                    k
+                  )}
                 </span>
               ))}
-            {isKit && '밀키트 1개'}
+            {isKit && (
+              <b className="kit-ing">
+                <Ic as={PackageOpen} size={12} /> 밀키트 1개
+              </b>
+            )}
             {meal.missing.length > 0 && <span className="missing"> · 사야 함: {meal.missing.join(', ')}</span>}
           </span>
         </span>

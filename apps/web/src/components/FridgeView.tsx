@@ -361,7 +361,7 @@ function Shelf({
       <ul className="card-list">
         {items.map(({ item, f, prio }) => (
           <SwipeRow key={item.id} onOpen={() => onOpen(item)} onRemove={() => onRemove(item)} label={item.name}>
-            <div className={`item ${f.status}`}>
+            <div className={`item ${f.status} ${isKitItem(item) ? 'kit-item' : ''}`}>
               <div className="item-main">
                 <strong>
                   {item.name}
