@@ -38,8 +38,8 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
     return recommendForWeek(plan, { inventory: state.inventory, recipes: RECIPES, settings }, today, 2);
   }, [plan, state.inventory, settings, today]);
 
-  /** 오늘(지난 날이면 첫 남은 날)만 펼쳐 두고 나머지는 한 줄 요약 */
-  const [openDays, setOpenDays] = useState<Set<string>>(() => new Set([today]));
+  /** 요일 카드는 모두 펼친 채로 시작하고, 접은 날만 기억해요 */
+  const [closedDays, setClosedDays] = useState<Set<string>>(() => new Set());
   const [openRecos, setOpenRecos] = useState<Set<string>>(() => new Set());
   const [mealSheet, setMealSheet] = useState<{ date: string; slot: MealSlot } | null>(null);
   const [againSheet, setAgainSheet] = useState<{ date: string; slot: MealSlot } | null>(null);
@@ -157,7 +157,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
       <ol className="week">
         {plan.days.map((day) => {
           const past = day.date < today;
-          const isOpen = openDays.has(day.date);
+          const isOpen = !closedDays.has(day.date);
           const dayRecs = recs.get(day.date) ?? [];
           const recoOpen = openRecos.has(day.date);
           return (
@@ -165,7 +165,7 @@ export function PlanView({ state, today, dispatch, notify, goTo, showRecipe }: V
               <button
                 className="day-head"
                 aria-expanded={isOpen}
-                onClick={() => setOpenDays((v) => toggle(v, day.date))}
+                onClick={() => setClosedDays((v) => toggle(v, day.date))}
               >
                 <span className="magnet" aria-hidden>
                   {weekdayKo(day.date)}
