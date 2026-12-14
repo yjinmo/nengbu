@@ -676,3 +676,40 @@ button .ic, a .ic { margin-right: 4px; }
 .ocr-progress .bar { height: 6px; background: #efe6f7; border-radius: 3px; overflow: hidden; }
 .ocr-progress .bar i { display: block; height: 100%; background: #6b3fa0; transition: width 0.3s; }
 .ocr-btn { justify-self: stretch; }
+
+/* 영역 구분: 상단 타이틀 띠 · 본문 · 하단 탭 바 */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  margin: 0 -16px 18px;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+  align-items: center;
+  background: var(--fridge);
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 6px 18px rgba(29, 43, 42, 0.18);
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-icon {
+  flex: none;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 3px 8px rgba(0, 0, 0, 0.2);
+}
+.top h1 { color: #fff; font-size: 24px; }
+.top .today { color: rgba(255, 255, 255, 0.85); margin-top: 2px; font-size: 13px; }
+.top .alert-pill { background: #fff; color: var(--old); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); flex: none; }
+@media (min-width: 672px) {
+  .top { margin-left: 0; margin-right: 0; border-radius: 0 0 22px 22px; }
+}
+
+.tabs {
+  background: var(--surface);
+  border-top: 0;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -6px 20px rgba(29, 43, 42, 0.14);
+  padding-top: 4px;
+}
+.tabs button.on { box-shadow: none; color: var(--fridge); }
+.tabs button .tab-ic { width: 56px; border-radius: 999px; transition: background 0.15s; }
+.tabs button.on .tab-ic { background: var(--fridge-soft); }
+.tabs button.on .tab-label { font-weight: 700; }

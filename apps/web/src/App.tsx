@@ -44,11 +44,14 @@ export function App() {
   return (
     <div className="app">
       <header className="top">
-        <div>
+        <div className="brand">
+          <img className="brand-icon" src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={44} height={44} />
+          <div>
           <h1>냉장고를 부탁해</h1>
           <p className="today">
             {Number(today.slice(5, 7))}월 {Number(today.slice(8))}일 {weekdayKo(today)}요일
           </p>
+          </div>
         </div>
         {alerts.length > 0 && (
           <button className="alert-pill" onClick={() => setTab('fridge')}>
