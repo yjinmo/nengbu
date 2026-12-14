@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { X, type LucideIcon } from 'lucide-react';
 import { Ic } from './icons';
 
 export interface SheetAction {
@@ -46,9 +46,14 @@ export function ActionSheet({
       aria-label={title}
     >
       <div className="sheet-body">
-        <div className="grabber" aria-hidden />
+        <button type="button" className="grabber" onClick={close} aria-label="닫기" tabIndex={-1} />
         <div className="as-head">
-          <h2>{title}</h2>
+          <div className="as-title">
+            <h2>{title}</h2>
+            <button type="button" className="as-x" onClick={close} aria-label="닫기">
+              <Ic as={X} size={22} style={{ margin: 0 }} />
+            </button>
+          </div>
           {subtitle && <p className="hint">{subtitle}</p>}
         </div>
         {children}
@@ -75,9 +80,11 @@ export function ActionSheet({
             ))}
           </ul>
         )}
-        <button className="as-cancel" onClick={close}>
-          닫기
-        </button>
+        <div className="as-foot">
+          <button type="button" className="as-cancel" onClick={close}>
+            닫기
+          </button>
+        </div>
       </div>
     </dialog>
   );
