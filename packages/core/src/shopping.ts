@@ -47,3 +47,10 @@ export function mergeShopping(
   }
   return [...list, { id: makeId(), name, forRecipes, done: false }];
 }
+
+/** 장바구니 공유용 글 (메신저·메모 앱에 붙여 넣기 좋게) */
+export function shoppingShareText(items: ShoppingItem[], date: ISODate): string {
+  const md = `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`;
+  const lines = items.map((i) => `☐ ${i.name}${i.forRecipes.length ? ` (${i.forRecipes.join(', ')})` : ''}`);
+  return [`[장보기 목록] ${md} · ${items.length}가지`, ...lines].join('\n');
+}

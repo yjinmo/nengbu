@@ -1,19 +1,36 @@
 import { RECIPES, seasonalRecommendations, STORAGE_PLACE, guessIngredient } from '@nengbu/core';
+import { useState } from 'react';
 import { NeedActions } from './NeedActions';
+import { ShareCart } from './ShareCart';
 import { eulReul, type ViewProps } from './types';
 
-export function SeasonView({ state, dispatch, notify, month, showRecipe }: ViewProps & { month: number }) {
+export function SeasonView({ state, dispatch, notify, month, showRecipe, today }: ViewProps & { month: number }) {
   const recs = seasonalRecommendations(state.inventory, RECIPES, month);
+  const [sharing, setSharing] = useState(false);
   const pending = state.shopping.filter((s) => !s.done);
   const done = state.shopping.filter((s) => s.done);
 
   return (
     <div className="stack">
       <section className="panel">
-        <h2>
-          장바구니 <span className="count">{pending.length}</span>
-        </h2>
-        {state.shopping.length === 0 ? (
+        <div className="cart-head">
+          <h2>
+            장바구니 <span className="count">{pending.length}</span>
+          </h2>
+          {state.shopping.length > 0 && !sharing && (
+            <button className="secondary" onClick={() => setSharing(true)}>
+              공유하기
+            </button>
+          )}
+        </div>
+        {sharing ? (
+          <ShareCart
+            items={[...pending, ...done]}
+            today={today}
+            notify={notify}
+            onClose={() => setSharing(false)}
+          />
+        ) : state.shopping.length === 0 ? (
           <p className="hint">비어 있어요. 식단이나 제철 메뉴에서 사야 할 재료를 담아 보세요.</p>
         ) : (
           <ul className="shopping">
@@ -53,7 +70,7 @@ export function SeasonView({ state, dispatch, notify, month, showRecipe }: ViewP
             })}
           </ul>
         )}
-        {done.length > 0 && (
+        {!sharing && done.length > 0 && (
           <button className="secondary" onClick={() => dispatch({ type: 'clearDoneShopping' })}>
             체크한 항목 지우기
           </button>

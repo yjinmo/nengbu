@@ -359,3 +359,17 @@ describe('또 먹기 목록', () => {
     expect(s.favorites).toEqual([]);
   });
 });
+
+describe('장바구니 공유', () => {
+  it('고른 항목만 공유용 글로 만든다', async () => {
+    const { shoppingShareText } = await import('../src');
+    const text = shoppingShareText(
+      [
+        { id: 'a', name: '돼지고기', forRecipes: ['김치찌개', '제육볶음'], done: false },
+        { id: 'b', name: '대파', forRecipes: [], done: false },
+      ],
+      TODAY,
+    );
+    expect(text).toBe('[장보기 목록] 12월 14일 · 2가지\n☐ 돼지고기 (김치찌개, 제육볶음)\n☐ 대파');
+  });
+});

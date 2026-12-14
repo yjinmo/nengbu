@@ -568,7 +568,18 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
   background: #fff;
 }
 .memo-edit { display: grid; gap: 6px; }
-.row-end { display: flex; justify-content: flex-end; gap: 6px; }
+.row-end { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
 .fav-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .mini.danger { background: var(--old); border-color: var(--old); color: #fff; }
 .tabs button { font-size: 13px; padding-left: 2px; padding-right: 2px; }
+
+/* 장바구니 공유 */
+.cart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.share-cart { display: grid; gap: 8px; }
+.share-all { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--fridge-soft); cursor: pointer; }
+.share-all .meta { margin-left: auto; }
+.share-cart input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--fridge); flex: none; }
+.share-list li { border-top: 1px solid var(--line); }
+.share-list li:first-child { border-top: 0; }
+.share-list label { display: flex; gap: 10px; align-items: center; padding: 8px 10px; cursor: pointer; }
+.share-list .bought { color: var(--muted); }
