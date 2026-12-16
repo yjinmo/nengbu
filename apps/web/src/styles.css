@@ -101,7 +101,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* 입력 폼 */
 .field { display: grid; gap: 6px; }
 .field > span { font-size: 13px; color: var(--muted); font-weight: 500; }
-.field input, .field select {
+.field input, .field select, .field textarea {
   width: 100%;
   border: 1px solid var(--line);
   background: #fbfdfc;
@@ -1062,3 +1062,13 @@ button .ic, a .ic { margin-right: 4px; }
 .buy-done { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-weight: 700; color: var(--fridge); }
 .buy-done .ic { margin: 0; }
 .panel.buy > .hint { text-align: center; margin-top: -4px; }
+
+/* 재료 메모 · 재료 종류 */
+.field textarea { resize: vertical; font-family: inherit; line-height: 1.5; }
+.item-memo { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-memo .ic { vertical-align: -2px; margin-right: 3px; }
+.memo-box { background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.memo-box .ic { vertical-align: -3px; margin-right: 4px; color: var(--muted); }
+.chip.base { cursor: default; display: inline-flex; align-items: center; gap: 4px; }
+.cat-add { display: flex; gap: 8px; margin-top: 4px; }
+.cat-add input { flex: 1; min-width: 0; border: 1px solid var(--line); background: #fbfdfc; border-radius: 10px; padding: 10px 12px; font-size: 16px; }

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   CATALOG,
-  CATEGORIES,
+  allCategories,
   kitLabel,
   guessIngredient,
   sameDayDuplicates,
@@ -35,6 +35,7 @@ export function AddIngredientSheet({
   const [category, setCategory] = useState<CategoryFilter>('전체');
   const [storage, setStorage] = useState<StorageType>('fridge');
   const [storageTouched, setStorageTouched] = useState(false);
+  const [memo, setMemo] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
   /** 사진 속 조리법 글자를 텍스트로 바꿔 저장할지 (선택) */
   const [readText, setReadText] = useState(false);
@@ -71,7 +72,7 @@ export function AddIngredientSheet({
       return;
     }
     setConfirmDup(false);
-    dispatch({ type: 'addIngredient', name, category: finalCategory, storage });
+    dispatch({ type: 'addIngredient', name, category: finalCategory, storage, memo });
     const kitPhotos = finalCategory === '밀키트' ? photos : [];
     if (kitPhotos.length > 0) {
       const label = kitLabel(name);
@@ -94,6 +95,7 @@ export function AddIngredientSheet({
     setAdded((v) => [name.trim(), ...v.filter((x) => x !== name.trim())].slice(0, 8));
     setPhotos([]);
     setName('');
+    setMemo('');
     setStorageTouched(false);
     nameRef.current?.focus();
   };
@@ -106,7 +108,7 @@ export function AddIngredientSheet({
           <span>종류</span>
           <select value={category} onChange={(e) => setCategory(e.target.value as CategoryFilter)}>
             <option value="전체">전체</option>
-            {CATEGORIES.map((c) => (
+            {allCategories(state.settings).map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
@@ -159,6 +161,16 @@ export function AddIngredientSheet({
             ))}
           </div>
         </div>
+        <label className="field">
+          <span>메모 (선택)</span>
+          <input
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            placeholder="예: 반 개 남음, 유통기한 12/20"
+            maxLength={200}
+            autoComplete="off"
+          />
+        </label>
         {finalCategory === '밀키트' && (
           <div className="field">
             <span>조리법 사진 (선택)</span>

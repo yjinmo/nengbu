@@ -30,7 +30,10 @@ export const CATEGORIES = [
   '밀키트',
   '기타',
 ] as const;
-export type Category = (typeof CATEGORIES)[number];
+/** 앱에 처음부터 있는 재료 종류 */
+export type BuiltinCategory = (typeof CATEGORIES)[number];
+/** 재료 종류: 기본 종류 또는 설정에서 직접 추가한 종류 */
+export type Category = string;
 
 /** 날짜는 모두 로컬 기준 'YYYY-MM-DD' 문자열 */
 export type ISODate = string;
@@ -45,6 +48,8 @@ export interface Ingredient {
   addedAt: ISODate;
   /** 우선 소진: true/false 는 직접 정한 값, 없으면 금방 상하는 재료일 때 자동 */
   priority?: boolean;
+  /** 사용자가 적은 메모 (예: 반 개 남음, 유통기한 12/20) */
+  memo?: string;
 }
 
 export const MEAL_SLOTS = ['아침', '점심', '저녁'] as const;
@@ -99,7 +104,8 @@ export interface WeeklyPlan {
   days: PlanDay[];
 }
 
-export type FreshnessThresholds = Record<StorageType, Record<Category, number>>;
+/** 보관 방식별·종류별 기준 일수. 직접 추가한 종류도 들어간다 */
+export type FreshnessThresholds = Record<StorageType, Record<string, number>>;
 
 export interface Settings {
   slots: MealSlot[];
@@ -111,6 +117,8 @@ export interface Settings {
   kids: boolean;
   /** 좋아하는 재료 (재료 사전 키 또는 이름). 이 재료가 들어간 메뉴를 더 자주 넣는다 */
   liked: string[];
+  /** 설정에서 직접 추가한 재료 종류 (기본 종류 뒤에 붙는다) */
+  customCategories: string[];
 }
 
 export interface ShoppingItem {

@@ -1,8 +1,8 @@
 import { diffDays } from './dates';
-import type { Category, FreshnessThresholds, Ingredient, ISODate, StorageType } from './types';
+import type { BuiltinCategory, Category, FreshnessThresholds, Ingredient, ISODate, StorageType } from './types';
 
 /** 보관 경과 일수 기본 기준 (이 일수 이상이면 '오래됨') */
-export const DEFAULT_THRESHOLDS: FreshnessThresholds = {
+export const DEFAULT_THRESHOLDS: Record<StorageType, Record<BuiltinCategory, number>> = {
   fridge: {
     채소: 7,
     과일: 7,
@@ -63,7 +63,9 @@ export function limitFor(
   storage: StorageType,
   category: Category,
 ): number {
-  return Math.max(1, thresholds[storage]?.[category] ?? DEFAULT_THRESHOLDS[storage][category]);
+  const defaults: Record<string, number> = DEFAULT_THRESHOLDS[storage];
+  // 직접 추가한 종류는 기준이 없으면 '기타' 기준을 쓴다
+  return Math.max(1, thresholds[storage]?.[category] ?? defaults[category] ?? thresholds[storage]?.['기타'] ?? DEFAULT_THRESHOLDS[storage].기타);
 }
 
 /** 기준 일수의 약 30%(최소 1일) 전부터 '곧 오래됨' */
