@@ -14,6 +14,7 @@ import {
 import { eulReul, eunNeun, formatDate, type ViewProps } from './types';
 import { CalendarPlus, Camera, Check, CircleAlert, ScanText, Plus, X } from 'lucide-react';
 import { ActionSheet } from './ActionSheet';
+import { ExpiryField } from './EditIngredientSheet';
 import { addKitPhotos, readKitText } from '../kitPhotos';
 import { Ic, STORAGE_ICON } from './icons';
 
@@ -36,6 +37,7 @@ export function AddIngredientSheet({
   const [storage, setStorage] = useState<StorageType>('fridge');
   const [storageTouched, setStorageTouched] = useState(false);
   const [memo, setMemo] = useState('');
+  const [expiresAt, setExpiresAt] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
   /** 사진 속 조리법 글자를 텍스트로 바꿔 저장할지 (선택) */
   const [readText, setReadText] = useState(false);
@@ -72,7 +74,7 @@ export function AddIngredientSheet({
       return;
     }
     setConfirmDup(false);
-    dispatch({ type: 'addIngredient', name, category: finalCategory, storage, memo });
+    dispatch({ type: 'addIngredient', name, category: finalCategory, storage, memo, expiresAt: expiresAt || undefined });
     const kitPhotos = finalCategory === '밀키트' ? photos : [];
     if (kitPhotos.length > 0) {
       const label = kitLabel(name);
@@ -96,6 +98,7 @@ export function AddIngredientSheet({
     setPhotos([]);
     setName('');
     setMemo('');
+    setExpiresAt('');
     setStorageTouched(false);
     nameRef.current?.focus();
   };
@@ -161,12 +164,13 @@ export function AddIngredientSheet({
             ))}
           </div>
         </div>
+        <ExpiryField value={expiresAt} onChange={setExpiresAt} />
         <label className="field">
           <span>메모 (선택)</span>
           <input
             value={memo}
             onChange={(e) => setMemo(e.target.value)}
-            placeholder="예: 반 개 남음, 유통기한 12/20"
+            placeholder="예: 반 개 남음, 찌개용"
             maxLength={200}
             autoComplete="off"
           />

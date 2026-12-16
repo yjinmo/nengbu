@@ -7,10 +7,29 @@ import {
   type Ingredient,
   type StorageType,
 } from '@nengbu/core';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { ActionSheet } from './ActionSheet';
 import { Ic, STORAGE_ICON } from './icons';
 import { type ViewProps } from './types';
+
+/** 유통기한 (선택). 비워 두면 넣은 날짜와 종류별 기준으로 알림 */
+export function ExpiryField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="field">
+      <span>유통기한 (선택)</span>
+      <div className="expiry-row">
+        <input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label="유통기한" />
+        {value && (
+          <button type="button" className="mini" onClick={() => onChange('')}>
+            <Ic as={X} size={14} />
+            지우기
+          </button>
+        )}
+      </div>
+      <span className="hint">넣으면 넣은 날짜 기준 대신 유통기한으로 D-day와 알림을 정해요.</span>
+    </div>
+  );
+}
 
 /** 넣은 재료의 이름·종류·보관·넣은 날짜·메모 고치기 */
 export function EditIngredientSheet({
@@ -25,6 +44,7 @@ export function EditIngredientSheet({
   const [category, setCategory] = useState(item.category);
   const [storage, setStorage] = useState<StorageType>(item.storage);
   const [addedAt, setAddedAt] = useState(item.addedAt);
+  const [expiresAt, setExpiresAt] = useState(item.expiresAt ?? '');
   const [memo, setMemo] = useState(item.memo ?? '');
   const categories = allCategories(state.settings);
 
@@ -35,7 +55,7 @@ export function EditIngredientSheet({
     const next = dispatch({
       type: 'updateIngredient',
       id: item.id,
-      patch: { name, category, storage, addedAt: addedAt || item.addedAt, memo },
+      patch: { name, category, storage, addedAt: addedAt || item.addedAt, expiresAt, memo },
     });
     if (next === before) {
       notify('바뀐 내용이 없어요.');
@@ -84,6 +104,7 @@ export function EditIngredientSheet({
           <span>넣은 날짜</span>
           <input type="date" value={addedAt} max={today} onChange={(e) => setAddedAt(e.target.value)} required />
         </label>
+        <ExpiryField value={expiresAt} onChange={setExpiresAt} />
         <label className="field">
           <span>메모</span>
           <textarea
@@ -91,7 +112,7 @@ export function EditIngredientSheet({
             onChange={(e) => setMemo(e.target.value)}
             rows={3}
             maxLength={200}
-            placeholder="예: 반 개 남음, 유통기한 12/20, 찌개용으로 썰어 둠"
+            placeholder="예: 반 개 남음, 찌개용으로 썰어 둠"
           />
         </label>
         <button className="primary" disabled={!name.trim()}>
