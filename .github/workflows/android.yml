@@ -1,0 +1,60 @@
+name: 안드로이드 APK
+
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'package-lock.json'
+      - '.github/workflows/android.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm run build
+      # android/ 는 저장소에 두지 않고 빌드할 때마다 Capacitor 로 만든다
+      - name: 안드로이드 프로젝트 만들기
+        working-directory: apps/web
+        run: |
+          npx cap add android
+          cp -r android-res/. android/app/src/main/res/
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"0.1.${{ github.run_number }}\"/" android/app/build.gradle
+          npx cap sync android
+      - name: APK 빌드
+        working-directory: apps/web/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: APK 이름 정리
+        run: cp apps/web/android/app/build/outputs/apk/debug/app-debug.apk nengbu.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nengbu-apk
+          path: nengbu.apk
+      # main 에 들어가면 항상 같은 주소(최신 APK 릴리스)에서 받을 수 있게
+      - name: 최신 APK 릴리스에 올리기
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "최신 안드로이드 APK" --notes "main 에 반영될 때마다 자동으로 새로 만들어요. nengbu.apk 를 받아 설치하세요." --latest
+          gh release upload apk-latest nengbu.apk --clobber
