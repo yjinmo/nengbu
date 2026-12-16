@@ -15,11 +15,12 @@ import {
   Soup,
   Sun,
   Sunrise,
+  Tag,
   Wheat,
   type LucideIcon,
   type LucideProps,
 } from 'lucide-react';
-import type { Category, MealSlot, StorageType } from '@nengbu/core';
+import type { BuiltinCategory, Category, MealSlot, StorageType } from '@nengbu/core';
 
 export const STORAGE_ICON: Record<StorageType, LucideIcon> = {
   fridge: Refrigerator,
@@ -27,7 +28,7 @@ export const STORAGE_ICON: Record<StorageType, LucideIcon> = {
   room: House,
 };
 
-export const CATEGORY_ICON: Record<Category, LucideIcon> = {
+export const CATEGORY_ICON: Record<BuiltinCategory, LucideIcon> = {
   채소: Carrot,
   과일: Apple,
   육류: Beef,
@@ -40,6 +41,11 @@ export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   밀키트: PackageOpen,
   기타: Shapes,
 };
+
+/** 재료 종류 아이콘. 직접 추가한 종류는 태그 모양 */
+export function categoryIcon(category: Category): LucideIcon {
+  return (CATEGORY_ICON as Record<string, LucideIcon>)[category] ?? Tag;
+}
 
 export const SLOT_ICON: Record<MealSlot, LucideIcon> = {
   아침: Sunrise,

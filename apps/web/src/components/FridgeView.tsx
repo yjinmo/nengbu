@@ -15,10 +15,11 @@ import {
   type StorageType,
 } from '@nengbu/core';
 import { eulReul, formatDate, type ViewProps } from './types';
-import { ChefHat, Flame, FlameKindling, Heart, HeartOff, Plus, Trash2 } from 'lucide-react';
+import { ChefHat, Flame, FlameKindling, Heart, HeartOff, NotebookPen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { DishesSheet, MyRecipeForm } from './MyRecipe';
 import { ActionSheet } from './ActionSheet';
-import { CATEGORY_ICON, Ic, STORAGE_ICON } from './icons';
+import { categoryIcon, Ic, STORAGE_ICON } from './icons';
+import { EditIngredientSheet } from './EditIngredientSheet';
 
 type ShelfFilter = StorageType | 'all';
 
@@ -27,6 +28,7 @@ export function FridgeView({ state, today, dispatch, notify, openAdd, showRecipe
   const [myForm, setMyForm] = useState<string | null>(null);
   const [shelf, setShelf] = useState<ShelfFilter>('all');
   const [selected, setSelected] = useState<Ingredient | null>(null);
+  const [editing, setEditing] = useState<Ingredient | null>(null);
   const priorityItems = state.inventory.filter((i) => isPriority(i, state.settings.thresholds));
 
   const remove = (item: Ingredient) => {
@@ -96,7 +98,7 @@ export function FridgeView({ state, today, dispatch, notify, openAdd, showRecipe
           {STORAGE_TYPES.filter((s) => shelf === 'all' || shelf === s).map((s) => (
             <Shelf key={s} storage={s} {...{ state, today }} onOpen={setSelected} onRemove={remove} />
           ))}
-          <p className="hint center">재료를 누르면 좋아요·우선 소진·빼기를 고를 수 있어요. 왼쪽으로 밀어도 뺄 수 있어요.</p>
+          <p className="hint center">재료를 누르면 고치기·메모·좋아요·우선 소진·빼기를 고를 수 있어요. 왼쪽으로 밀어도 뺄 수 있어요.</p>
         </>
       )}
 
@@ -110,9 +112,17 @@ export function FridgeView({ state, today, dispatch, notify, openAdd, showRecipe
           onLike={() => like(selected)}
           onPriority={(on) => setPrio(selected, on)}
           onRemove={() => remove(selected)}
+          onEdit={() => setEditing(selected)}
           onDishes={isKitItem(selected) ? undefined : () => setDishesFor(selected.name)}
           dishCount={isKitItem(selected) ? 0 : recipesWithIngredient(allRecipes(state), ingredientKey(selected.name)).length}
           onClose={() => setSelected(null)}
+        />
+      )}
+      {editing && (
+        <EditIngredientSheet
+          item={editing}
+          {...{ state, today, dispatch, notify }}
+          onClose={() => setEditing(null)}
         />
       )}
       {dishesFor && (
@@ -185,9 +195,15 @@ function Shelf({
                   {prio && <Ic as={Flame} size={14} className="ic mark prio-mark" aria-label="우선 소진" />}
                 </strong>
                 <span className="meta">
-                  <Ic as={CATEGORY_ICON[item.category]} size={14} className="ic cat-ic" /> {item.category}
+                  <Ic as={categoryIcon(item.category)} size={14} className="ic cat-ic" /> {item.category}
                   {isKitItem(item) ? ' · 한 끼 식단' : !findCatalogEntry(item.name) && ' · 식단에 안 쓰는 재료'}
                 </span>
+                {item.memo && (
+                  <span className="item-memo">
+                    <Ic as={NotebookPen} size={12} />
+                    {item.memo}
+                  </span>
+                )}
               </div>
               <div className="age" title={`${formatDate(item.addedAt)}에 넣음 · 기준 ${f.limit}일`}>
                 <div className="bar">
@@ -285,11 +301,13 @@ function ItemSheet({
   onLike,
   onPriority,
   onRemove,
+  onEdit,
   onDishes,
   dishCount,
   onClose,
 }: {
   item: Ingredient;
+  onEdit: () => void;
   liked: boolean;
   prio: boolean;
   today: string;
@@ -306,8 +324,22 @@ function ItemSheet({
     <ActionSheet
       title={item.name}
       subtitle={`${item.category} · ${STORAGE_PLACE[item.storage]} · ${formatDate(item.addedAt)}에 넣음 (${f.days === 0 ? '오늘' : `${f.days}일째`}, 기준 ${f.limit}일)`}
+      children={
+        item.memo ? (
+          <p className="memo-box">
+            <Ic as={NotebookPen} size={15} />
+            {item.memo}
+          </p>
+        ) : undefined
+      }
       onClose={onClose}
       actions={[
+        {
+          icon: Pencil,
+          label: '고치기',
+          hint: item.memo ? '이름·종류·보관·넣은 날짜·메모' : '이름·종류·보관·넣은 날짜를 고치고 메모를 남겨요',
+          onSelect: onEdit,
+        },
         ...(onDishes
           ? [
               {

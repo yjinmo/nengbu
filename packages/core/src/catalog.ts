@@ -1,4 +1,4 @@
-import type { Category, StorageType } from './types';
+import type { BuiltinCategory as Category, StorageType } from './types';
 
 export interface CatalogEntry {
   /** 레시피에서 쓰는 대표 이름 */

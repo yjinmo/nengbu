@@ -499,3 +499,65 @@ describe('나의 레시피', () => {
     expect(used()).toBe(0);
   });
 });
+
+describe('재료 고치기·메모·재료 종류', () => {
+  it('넣은 재료의 이름·종류·보관·넣은 날짜·메모를 고친다', () => {
+    let s = withFridge([['돼지고기', '육류'], ['대파', '채소']]);
+    const id = s.inventory[0]!.id;
+    s = reduce(s, { type: 'addIngredient', name: '두부', category: '두부·콩', storage: 'fridge', memo: '  반 모 남음 ' }, env(TODAY));
+    expect(s.inventory[2]!.memo).toBe('반 모 남음');
+    s = reduce(
+      s,
+      { type: 'updateIngredient', id, patch: { name: '소고기', storage: 'freezer', addedAt: '2026-12-10', memo: '불고기용' } },
+      env(TODAY),
+    );
+    expect(s.inventory[0]).toMatchObject({ id, name: '소고기', category: '육류', storage: 'freezer', addedAt: '2026-12-10', memo: '불고기용' });
+    // 미래 날짜는 오늘로, 빈 메모는 지움, 없는 종류는 무시
+    s = reduce(s, { type: 'updateIngredient', id, patch: { addedAt: '2027-01-01', memo: ' ', category: '없는종류' } }, env(TODAY));
+    expect(s.inventory[0]!.addedAt).toBe(TODAY);
+    expect(s.inventory[0]!.memo).toBeUndefined();
+    expect(s.inventory[0]!.category).toBe('육류');
+  });
+
+  it('메모만 고치면 식단은 그대로', () => {
+    let s = withFridge([['돼지고기', '육류'], ['김치', '김치·반찬'], ['두부', '두부·콩']]);
+    const plan = s.plan;
+    s = reduce(s, { type: 'updateIngredient', id: s.inventory[0]!.id, patch: { memo: '목살' } }, env(TODAY));
+    expect(s.plan).toBe(plan);
+  });
+
+  it('설정에서 재료 종류를 추가하고 지우면 그 종류 재료는 기타로', () => {
+    let s = withFridge([['대파', '채소']]);
+    s = reduce(s, { type: 'addCategory', name: ' 소스 ' }, env(TODAY));
+    s = reduce(s, { type: 'addCategory', name: '소스' }, env(TODAY));
+    s = reduce(s, { type: 'addCategory', name: '채소' }, env(TODAY));
+    expect(s.settings.customCategories).toEqual(['소스']);
+    expect(s.settings.thresholds.fridge['소스']).toBe(DEFAULT_THRESHOLDS.fridge.기타);
+    s = reduce(s, { type: 'addIngredient', name: '굴소스', category: '소스', storage: 'fridge' }, env(TODAY));
+    const item = s.inventory.find((i) => i.name === '굴소스')!;
+    expect(freshnessOf(item, TODAY, s.settings.thresholds).limit).toBe(7);
+    s = reduce(s, { type: 'updateIngredient', id: s.inventory[0]!.id, patch: { category: '소스' } }, env(TODAY));
+    expect(s.inventory[0]!.category).toBe('소스');
+    s = reduce(s, { type: 'removeCategory', name: '소스' }, env(TODAY));
+    expect(s.settings.customCategories).toEqual([]);
+    expect(s.inventory.map((i) => i.category)).toEqual(['기타', '기타']);
+    expect(s.settings.thresholds.fridge['소스']).toBeUndefined();
+  });
+
+  it('예전에 저장한 데이터(메모·추가 종류 없음)도 그대로 불러온다', async () => {
+    const { hydrate } = await import('../src');
+    const old = {
+      version: 1,
+      inventory: [
+        { id: 'a', name: '대파', category: '채소', storage: 'fridge', addedAt: '2026-12-01' },
+        { id: 'b', name: '이상한', category: '모르는종류', storage: 'fridge', addedAt: '2026-12-01', memo: 3 },
+      ],
+      settings: { slots: ['저녁'], thresholds: DEFAULT_THRESHOLDS, allowShopping: true, kids: false, liked: [] },
+    };
+    const s = hydrate(old);
+    expect(s.settings.customCategories).toEqual([]);
+    expect(s.inventory[0]).toEqual(old.inventory[0]);
+    expect(s.inventory[1]).toMatchObject({ category: '기타' });
+    expect(s.inventory[1]!.memo).toBeUndefined();
+  });
+});

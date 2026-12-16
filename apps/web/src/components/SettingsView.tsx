@@ -1,10 +1,31 @@
-import { CATEGORIES, MEAL_SLOTS, STORAGE_LABEL, STORAGE_TYPES, type MealSlot, type StorageType } from '@nengbu/core';
-import { Baby, BellRing, Heart, Lightbulb, RotateCcw, Tags, Utensils, X } from 'lucide-react';
-import { Ic, SLOT_ICON, STORAGE_ICON } from './icons';
+import { useState } from 'react';
+import { allCategories, CATEGORIES, cleanCategoryName, MEAL_SLOTS, STORAGE_LABEL, STORAGE_TYPES, type MealSlot, type StorageType } from '@nengbu/core';
+import { Baby, BellRing, Heart, Layers, Lightbulb, Plus, RotateCcw, Tags, Utensils, X } from 'lucide-react';
+import { categoryIcon, Ic, SLOT_ICON, STORAGE_ICON } from './icons';
 import type { ViewProps } from './types';
 
 export function SettingsView({ state, dispatch, notify }: ViewProps) {
   const { settings } = state;
+  const [newCat, setNewCat] = useState('');
+
+  const addCat = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = cleanCategoryName(newCat);
+    if (!name) return;
+    const next = dispatch({ type: 'addCategory', name });
+    if (next.settings.customCategories.length === settings.customCategories.length) {
+      notify(`'${name}' 종류는 이미 있어요.`);
+      return;
+    }
+    notify(`'${name}' 종류를 추가했어요. 재료를 넣거나 고칠 때 고를 수 있어요.`);
+    setNewCat('');
+  };
+
+  const removeCat = (name: string) => {
+    const used = state.inventory.filter((i) => i.category === name).length;
+    dispatch({ type: 'removeCategory', name });
+    notify(used ? `'${name}' 종류를 지웠어요. 이 종류였던 재료 ${used}개는 기타로 옮겼어요.` : `'${name}' 종류를 지웠어요.`);
+  };
 
   const toggleSlot = (slot: MealSlot) => {
     const has = settings.slots.includes(slot);
@@ -13,7 +34,7 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
     dispatch({ type: 'updateSettings', patch: { slots } });
   };
 
-  const setLimit = (storage: StorageType, category: (typeof CATEGORIES)[number], v: string) => {
+  const setLimit = (storage: StorageType, category: string, v: string) => {
     const n = Math.max(1, Math.min(999, Math.round(Number(v) || 1)));
     dispatch({
       type: 'updateSettings',
@@ -72,6 +93,47 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
             <span className="hint">재료를 1~2가지만 사면 만들 수 있는 메뉴를 날마다 추천해요. 제철 메뉴를 먼저 보여 드려요.</span>
           </span>
         </label>
+      </section>
+
+      <section className="panel">
+        <h2 className="icon-head">
+          <Ic as={Layers} size={20} />
+          재료 종류
+        </h2>
+        <p className="hint">재료를 넣거나 고칠 때 고르는 종류예요. 필요한 종류를 직접 추가할 수 있어요.</p>
+        <ul className="chips wrap">
+          {CATEGORIES.map((c) => (
+            <li key={c} className="chip base">
+              <Ic as={categoryIcon(c)} size={13} />
+              {c}
+            </li>
+          ))}
+          {settings.customCategories.map((c) => (
+            <li key={c} className="chip custom">
+              <Ic as={categoryIcon(c)} size={13} />
+              {c}
+              <button className="chip-x" aria-label={`${c} 종류 지우기`} onClick={() => removeCat(c)}>
+                <Ic as={X} size={14} style={{ margin: 0 }} />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <form className="cat-add" onSubmit={addCat}>
+          <input
+            value={newCat}
+            onChange={(e) => setNewCat(e.target.value)}
+            placeholder="새 종류 이름 (예: 소스·양념, 음료)"
+            maxLength={20}
+            aria-label="새 재료 종류 이름"
+          />
+          <button className="secondary" disabled={!newCat.trim()}>
+            <Ic as={Plus} />
+            추가
+          </button>
+        </form>
+        {settings.customCategories.length > 0 && (
+          <p className="hint">직접 추가한 종류를 지우면 그 종류였던 재료는 기타로 옮겨요. 알림 기준은 아래 표에서 정해요.</p>
+        )}
       </section>
 
       {settings.liked.length > 0 && (
@@ -143,7 +205,7 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
             </tr>
           </thead>
           <tbody>
-            {CATEGORIES.map((c) => (
+            {allCategories(settings).map((c) => (
               <tr key={c}>
                 <th scope="row">{c}</th>
                 {STORAGE_TYPES.map((s) => (
@@ -153,7 +215,7 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
                       min={1}
                       inputMode="numeric"
                       aria-label={`${c} ${STORAGE_LABEL[s]} 기준 일수`}
-                      value={settings.thresholds[s][c]}
+                      value={settings.thresholds[s][c] ?? settings.thresholds[s]['기타'] ?? 7}
                       onChange={(e) => setLimit(s, c, e.target.value)}
                     />
                     <span>일</span>
