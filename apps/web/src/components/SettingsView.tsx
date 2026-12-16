@@ -192,10 +192,11 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
           오래된 재료 알림 기준
         </h2>
         <p className="hint">넣은 날부터 이 일수가 지나면 오래됐다고 알려 드려요. 기준 며칠 전부터는 곧 오래된다고 표시해요.</p>
+        <div className="limits-wrap">
         <table className="limits">
           <thead>
             <tr>
-              <th scope="col">종류</th>
+              <th scope="col">종류 <span className="unit">(일)</span></th>
               {STORAGE_TYPES.map((s) => (
                 <th scope="col" key={s} className={s}>
                   <Ic as={STORAGE_ICON[s]} size={14} />
@@ -218,13 +219,13 @@ export function SettingsView({ state, dispatch, notify }: ViewProps) {
                       value={settings.thresholds[s][c] ?? settings.thresholds[s]['기타'] ?? 7}
                       onChange={(e) => setLimit(s, c, e.target.value)}
                     />
-                    <span>일</span>
                   </td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
         <button
           className="secondary"
           onClick={() => {
