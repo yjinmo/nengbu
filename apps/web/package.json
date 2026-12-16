@@ -13,7 +13,8 @@
     "cap:ios": "cap add ios",
     "ocr:copy": "node scripts/copy-ocr.mjs",
     "predev": "npm run ocr:copy",
-    "prebuild": "npm run ocr:copy"
+    "prebuild": "npm run ocr:copy",
+    "android:apk": "npm run build && npx cap add android; cp -r android-res/. android/app/src/main/res/ && npx cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@nengbu/core": "*",
@@ -23,6 +24,7 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^6.2.4",
     "@capacitor/cli": "^6.1.0",
     "@capacitor/core": "^6.1.0",
     "@tesseract.js-data/kor": "^1.0.0",

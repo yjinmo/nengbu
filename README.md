@@ -60,6 +60,19 @@ npm run typecheck
 npm run build      # apps/web/dist 에 빌드
 ```
 
+## 안드로이드 APK
+
+`main`에 반영될 때마다 GitHub Actions(`.github/workflows/android.yml`)가 APK를 만들어
+[최신 APK 릴리스](../../releases/tag/apk-latest)에 `nengbu.apk`로 올립니다. 휴대폰에서 받아 설치하면 됩니다
+(처음 한 번 '출처를 알 수 없는 앱 설치'를 허용해야 해요). PR마다 만든 APK는 Actions 실행 결과의 `nengbu-apk`에 있습니다.
+
+직접 만들려면 Android SDK와 JDK 17이 있는 곳에서:
+```bash
+cd apps/web
+npm run android:apk   # android/app/build/outputs/apk/debug/app-debug.apk
+```
+앱 아이콘은 `apps/web/android-res/`에 있고, `public/icon-maskable-512.png`를 바꾸면 `python3 scripts/make-android-icons.py`로 다시 만듭니다.
+
 ## 안드로이드·iOS로 확장하기
 
 두 가지 방법을 염두에 두고 나눠 두었습니다.
