@@ -1072,3 +1072,6 @@ button .ic, a .ic { margin-right: 4px; }
 .chip.base { cursor: default; display: inline-flex; align-items: center; gap: 4px; }
 .cat-add { display: flex; gap: 8px; margin-top: 4px; }
 .cat-add input { flex: 1; min-width: 0; border: 1px solid var(--line); background: #fbfdfc; border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+.expiry-row { display: flex; gap: 8px; align-items: center; }
+.expiry-row input { flex: 1; min-width: 0; }
+.age .dday { font-weight: 600; }

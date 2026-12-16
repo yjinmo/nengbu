@@ -4,6 +4,7 @@ import {
   ingredientKey,
   recipesWithIngredient,
   findCatalogEntry,
+  ddayLabel,
   freshnessOf,
   isLiked,
   isPriority,
@@ -205,15 +206,29 @@ function Shelf({
                   </span>
                 )}
               </div>
-              <div className="age" title={`${formatDate(item.addedAt)}에 넣음 · 기준 ${f.limit}일`}>
+              <div
+                className="age"
+                title={
+                  f.byExpiry
+                    ? `${formatDate(item.addedAt)}에 넣음 · 유통기한 ${formatDate(item.expiresAt!)}`
+                    : `${formatDate(item.addedAt)}에 넣음 · 기준 ${f.limit}일`
+                }
+              >
                 <div className="bar">
                   <i style={{ width: `${Math.min(100, f.ratio * 100)}%` }} />
                 </div>
-                <span>
-                  {f.days === 0 ? '오늘 넣음' : `${f.days}일째`}
-                  {f.status === 'old' && ' · 오래됨'}
-                  {f.status === 'soon' && ` · ${f.remaining}일 남음`}
-                </span>
+                {f.byExpiry ? (
+                  <span className="dday">
+                    {ddayLabel(f.remaining)}
+                    {f.status === 'old' && ' · 유통기한 지남'}
+                  </span>
+                ) : (
+                  <span>
+                    {f.days === 0 ? '오늘 넣음' : `${f.days}일째`}
+                    {f.status === 'old' && ' · 오래됨'}
+                    {f.status === 'soon' && ` · ${f.remaining}일 남음`}
+                  </span>
+                )}
               </div>
             </div>
           </SwipeRow>
@@ -323,7 +338,12 @@ function ItemSheet({
   return (
     <ActionSheet
       title={item.name}
-      subtitle={`${item.category} · ${STORAGE_PLACE[item.storage]} · ${formatDate(item.addedAt)}에 넣음 (${f.days === 0 ? '오늘' : `${f.days}일째`}, 기준 ${f.limit}일)`}
+      subtitle={
+        `${item.category} · ${STORAGE_PLACE[item.storage]} · ${formatDate(item.addedAt)}에 넣음` +
+        (f.byExpiry
+          ? ` · 유통기한 ${formatDate(item.expiresAt!)} (${ddayLabel(f.remaining)})`
+          : ` (${f.days === 0 ? '오늘' : `${f.days}일째`}, 기준 ${f.limit}일)`)
+      }
       children={
         item.memo ? (
           <p className="memo-box">
@@ -337,7 +357,7 @@ function ItemSheet({
         {
           icon: Pencil,
           label: '고치기',
-          hint: item.memo ? '이름·종류·보관·넣은 날짜·메모' : '이름·종류·보관·넣은 날짜를 고치고 메모를 남겨요',
+          hint: '이름·종류·보관·넣은 날짜·유통기한·메모',
           onSelect: onEdit,
         },
         ...(onDishes

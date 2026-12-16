@@ -49,8 +49,12 @@ export interface IngredientPatch {
   category?: Category;
   storage?: StorageType;
   addedAt?: ISODate;
+  /** 빈 문자열이면 유통기한을 지운다 */
+  expiresAt?: ISODate | '';
   memo?: string;
 }
+
+const isISODate = (v: unknown): v is ISODate => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export function initialState(): AppState {
   return {
@@ -68,7 +72,7 @@ export function initialState(): AppState {
 
 export type Action =
   | { type: 'ensurePlan' }
-  | { type: 'addIngredient'; name: string; category: Category; storage: StorageType; memo?: string }
+  | { type: 'addIngredient'; name: string; category: Category; storage: StorageType; memo?: string; expiresAt?: ISODate }
   | { type: 'removeIngredient'; id: string }
   /** 넣은 재료의 이름·종류·보관·넣은 날짜·메모 고치기 */
   | { type: 'updateIngredient'; id: string; patch: IngredientPatch }
@@ -259,6 +263,7 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
       };
       const memo = action.memo?.trim();
       if (memo) item.memo = memo;
+      if (isISODate(action.expiresAt)) item.expiresAt = action.expiresAt;
       const next = syncPlan({ ...state, inventory: [...state.inventory, item] }, env, 'rebuild');
       return { ...next, customNames: rememberName(state.customNames, item) };
     }
@@ -281,6 +286,10 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
       if (p.addedAt !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(p.addedAt)) {
         item.addedAt = p.addedAt > env.today ? env.today : p.addedAt;
       }
+      if (p.expiresAt !== undefined) {
+        if (isISODate(p.expiresAt)) item.expiresAt = p.expiresAt;
+        else if (p.expiresAt === '') delete item.expiresAt;
+      }
       if (p.memo !== undefined) {
         const memo = p.memo.trim();
         if (memo) item.memo = memo;
@@ -292,7 +301,8 @@ export function reduce(state: AppState, action: Action, env: ReduceEnv): AppStat
         item.name === cur.name &&
         item.category === cur.category &&
         item.storage === cur.storage &&
-        item.addedAt === cur.addedAt;
+        item.addedAt === cur.addedAt &&
+        item.expiresAt === cur.expiresAt;
       // 메모만 고쳤으면 식단은 그대로
       if (onlyMemo) return changed;
       const next = syncPlan(changed, env, 'rebuild');
@@ -519,5 +529,6 @@ function fixItem(i: Ingredient, settings: Settings): Ingredient {
   if (typeof item.category !== 'string' || !allCategories(settings).includes(item.category)) item.category = '기타';
   if (!['fridge', 'freezer', 'room'].includes(item.storage)) item.storage = 'fridge';
   if (typeof item.memo !== 'string' || !item.memo.trim()) delete item.memo;
+  if (!isISODate(item.expiresAt)) delete item.expiresAt;
   return item;
 }

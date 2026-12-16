@@ -56,7 +56,17 @@ export interface Freshness {
   status: FreshnessStatus;
   /** 0 ~ 1+ : 기준 대비 경과 비율 */
   ratio: number;
+  /** 유통기한으로 계산했는지 */
+  byExpiry: boolean;
 }
+
+/** 남은 일수 → D-3 / D-day / D+2 */
+export function ddayLabel(remaining: number): string {
+  return remaining > 0 ? `D-${remaining}` : remaining === 0 ? 'D-day' : `D+${-remaining}`;
+}
+
+/** 유통기한이 있으면 이 일수 이하로 남았을 때 '곧' (D-3 부터) */
+export const EXPIRY_SOON_DAYS = 3;
 
 export function limitFor(
   thresholds: FreshnessThresholds,
@@ -79,10 +89,18 @@ export function freshnessOf(
   thresholds: FreshnessThresholds,
 ): Freshness {
   const days = Math.max(0, diffDays(item.addedAt, today));
+  if (item.expiresAt) {
+    // 유통기한이 있으면 그 날짜가 기준이다. 당일(D-day)까지는 먹을 수 있고 다음 날부터 지남
+    const remaining = diffDays(today, item.expiresAt);
+    const span = Math.max(1, diffDays(item.addedAt, item.expiresAt));
+    const status: FreshnessStatus =
+      remaining < 0 ? 'old' : remaining <= EXPIRY_SOON_DAYS ? 'soon' : 'ok';
+    return { days, limit: span, remaining, status, ratio: Math.max(0, (span - remaining) / span), byExpiry: true };
+  }
   const limit = limitFor(thresholds, item.storage, item.category);
   const status: FreshnessStatus =
     days >= limit ? 'old' : days >= limit - soonWindow(limit) ? 'soon' : 'ok';
-  return { days, limit, remaining: limit - days, status, ratio: days / limit };
+  return { days, limit, remaining: limit - days, status, ratio: days / limit, byExpiry: false };
 }
 
 /** 오래됐거나 곧 오래될 재료 (오래된 순) */
@@ -102,6 +120,8 @@ export const QUICK_SPOIL_DAYS = 3;
 
 /** 금방 상하는 재료인지 (냉장·실온의 고기·해산물·두부 등) */
 export function isQuickSpoil(item: Ingredient, thresholds: FreshnessThresholds): boolean {
+  // 유통기한이 있으면 넣은 날부터 유통기한까지가 짧은 재료
+  if (item.expiresAt) return diffDays(item.addedAt, item.expiresAt) <= QUICK_SPOIL_DAYS;
   return limitFor(thresholds, item.storage, item.category) <= QUICK_SPOIL_DAYS;
 }
 

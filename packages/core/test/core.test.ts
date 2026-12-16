@@ -561,3 +561,32 @@ describe('재료 고치기·메모·재료 종류', () => {
     expect(s.inventory[1]!.memo).toBeUndefined();
   });
 });
+
+describe('유통기한', () => {
+  it('유통기한이 있으면 넣은 날짜 기준보다 우선해 D-day 와 알림을 정한다', async () => {
+    const { ddayLabel, isPriority } = await import('../src');
+    let s = withFridge([['김치', '김치·반찬']]);
+    const id = s.inventory[0]!.id;
+    const th = s.settings.thresholds;
+    // 김치는 기본 30일 기준이라 오늘은 여유 있음
+    expect(freshnessOf(s.inventory[0]!, TODAY, th).status).toBe('ok');
+    s = reduce(s, { type: 'updateIngredient', id, patch: { expiresAt: '2026-12-16' } }, env(TODAY));
+    const f = freshnessOf(s.inventory[0]!, TODAY, th);
+    expect(f).toMatchObject({ byExpiry: true, remaining: 2, status: 'soon' });
+    expect(ddayLabel(f.remaining)).toBe('D-2');
+    expect(isPriority(s.inventory[0]!, th)).toBe(true);
+    expect(freshnessOf(s.inventory[0]!, '2026-12-16', th).status).toBe('soon');
+    expect(ddayLabel(freshnessOf(s.inventory[0]!, '2026-12-16', th).remaining)).toBe('D-day');
+    expect(freshnessOf(s.inventory[0]!, '2026-12-17', th).status).toBe('old');
+    // 고기라도 유통기한이 넉넉하면 자동 우선 소진이 아니다
+    s = reduce(s, { type: 'addIngredient', name: '돼지고기', category: '육류', storage: 'fridge', expiresAt: '2026-12-30' }, env(TODAY));
+    const pork = s.inventory.find((i) => i.name === '돼지고기')!;
+    expect(pork.expiresAt).toBe('2026-12-30');
+    expect(isPriority(pork, th)).toBe(false);
+    expect(freshnessOf(pork, '2026-12-20', th).status).toBe('ok');
+    // 지우면 원래 기준으로
+    s = reduce(s, { type: 'updateIngredient', id, patch: { expiresAt: '' } }, env(TODAY));
+    expect(s.inventory[0]!.expiresAt).toBeUndefined();
+    expect(freshnessOf(s.inventory[0]!, TODAY, th).byExpiry).toBe(false);
+  });
+});

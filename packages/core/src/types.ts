@@ -48,6 +48,8 @@ export interface Ingredient {
   addedAt: ISODate;
   /** 우선 소진: true/false 는 직접 정한 값, 없으면 금방 상하는 재료일 때 자동 */
   priority?: boolean;
+  /** 유통기한 (선택). 있으면 넣은 날짜 기준 대신 이 날짜로 D-day 와 알림을 정한다 */
+  expiresAt?: ISODate;
   /** 사용자가 적은 메모 (예: 반 개 남음, 유통기한 12/20) */
   memo?: string;
 }
